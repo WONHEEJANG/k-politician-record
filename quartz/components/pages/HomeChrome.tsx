@@ -6,6 +6,7 @@ export type Quote = {
   id: string
   person: string
   topic: string
+  keywords?: string[]
   date: string
   lines: string[]
   context: string
@@ -43,6 +44,7 @@ export type Person = {
   photo: PhotoCredit
 }
 export type Topic = { id: string; name: string; short: string; col: string; desc: string; count: number; slug: string }
+export type Keyword = { id: string; name: string; short: string; desc: string; count: number; slug: string }
 export type Comparison = {
   id: string
   person: string
@@ -67,9 +69,10 @@ export type HomeData = {
   siteName: string
   description: string
   disclaimer: string
-  stats: { quotes: number; persons: number; topics: number; comparisons: number; sources: number }
+  stats: { quotes: number; persons: number; topics: number; keywords?: number; comparisons: number; sources: number }
   persons: Person[]
   topics: Topic[]
+  keywords?: Keyword[]
   quotes: Quote[]
   today?: Quote
   map: {
@@ -175,6 +178,7 @@ export function HomeFoot() {
         <a href="/전과-후">전과 후</a>
         <a href="/지도">말의 지도</a>
         <a href="/인물/">인물 노트</a>
+        <a href="/키워드/">키워드 노트</a>
         <a href="/쟁점/">쟁점 노트</a>
         <a href="/비교/">비교 노트</a>
         <a href="/tags/">태그</a>

@@ -5,6 +5,7 @@ import { D, HomeTop, HomeFoot, dotDate, hrefOf, type Person, type Quote } from "
 const d = D
 const persons = d.persons
 const topics = d.topics
+const keywords = d.keywords ?? []
 const pById: Record<string, Person> = {}
 persons.forEach((p) => (pById[p.id] = p))
 const latestDate = d.quotes.reduce((m, q) => (q.date > m ? q.date : m), "")
@@ -16,8 +17,10 @@ const latestId = latest.id
 
 const counts: Record<string, number> = {}
 for (const q of d.quotes) {
-  const key = q.person + "|" + q.topic
-  counts[key] = (counts[key] || 0) + 1
+  for (const kid of q.keywords ?? []) {
+    const key = q.person + "|" + kid
+    counts[key] = (counts[key] || 0) + 1
+  }
 }
 
 const months: { key: string; label: string; quotes: Quote[] }[] = []
@@ -125,28 +128,30 @@ function MatrixSection() {
   return (
     <section class="section explore-section" id="matrix">
       <div class="sec-head">
-        <h2>인물 × 쟁점</h2>
-        <span class="sec-meta">6 × 6 · 모든 칸 발언 3개</span>
+        <h2>인물 × 키워드</h2>
+        <span class="sec-meta">
+          {persons.length} × {keywords.length} · 발언이 있는 칸에 숫자
+        </span>
       </div>
 
       <div class="matrix-wrap">
         <div class="matrix-scroll">
-          <div class="mx-grid" id="mx-grid" role="table" aria-label="인물과 쟁점 매트릭스">
+          <div class="mx-grid" id="mx-grid" role="table" aria-label="인물과 키워드 매트릭스">
             <div class="mx-corner" role="columnheader">
               <span>인물</span>
               <i>×</i>
-              <span>쟁점</span>
+              <span>키워드</span>
             </div>
-            {topics.map((t) => (
+            {keywords.map((k) => (
               <button
                 type="button"
                 class="mx-col"
                 role="columnheader"
-                data-topic={t.id}
-                title={`${t.name} — 발언 ${t.count}개`}
+                data-keyword={k.id}
+                title={`${k.name} — 발언 ${k.count}개`}
               >
-                <span class="mx-col-name">{t.col}</span>
-                <span class="mx-col-count">{t.count}</span>
+                <span class="mx-col-name">{k.short}</span>
+                <span class="mx-col-count">{k.count}</span>
               </button>
             ))}
             {persons.map((p) => [
@@ -165,20 +170,20 @@ function MatrixSection() {
                 <span class="mx-row-role">{p.role}</span>
                 <span class="mx-row-count">{p.count}</span>
               </button>,
-              ...topics.map((t) => {
-                const c = counts[p.id + "|" + t.id] || 0
+              ...keywords.map((k) => {
+                const c = counts[p.id + "|" + k.id] || 0
                 return (
                   <button
                     type="button"
                     class={`mx-cell${c ? " has" : ""}`}
                     role="cell"
                     data-person={p.id}
-                    data-topic={t.id}
+                    data-keyword={k.id}
                     data-count={c}
                     data-n={c}
-                    aria-label={`${p.name} × ${t.name}: 발언 ${c}개`}
-                    title={c ? `${p.name} × ${t.name} — 발언 ${c}개` : `${p.name} × ${t.name} — 발언 없음`}
-                    key={`c-${p.id}-${t.id}`}
+                    aria-label={`${p.name} × ${k.name}: 발언 ${c}개`}
+                    title={c ? `${p.name} × ${k.name} — 발언 ${c}개` : `${p.name} × ${k.name} — 발언 없음`}
+                    key={`c-${p.id}-${k.id}`}
                     disabled={c === 0}
                   >
                     {c > 0 ? <span class="mx-dot">{c}</span> : <span class="mx-empty" />}
@@ -206,7 +211,7 @@ function TimelineSection() {
     <section class="section explore-section" id="timeline">
       <div class="sec-head">
         <h2>발언 타임라인</h2>
-        <span class="sec-meta">인물·쟁점 칩과 기간(월 시작~끝)으로 거릅니다</span>
+        <span class="sec-meta">인물·쟁점 칩과 기간(월 시작~끝)으로 거릅니다 · {d.quotes.length}개</span>
       </div>
 
       <div class="tl-heat" id="tl-heat" role="group" aria-label="월별 발언 수 — 눌러서 한 달, 이어서 드래그해 기간을 고릅니다">

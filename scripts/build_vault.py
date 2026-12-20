@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
 SITE_NAME = "K-Politician Record"
-SITE_DESC_TEMPLATE = "여야 주요 정치인 6명의 공개 발언 {n}개를 언론 보도 원문 그대로 모은 기록."
+SITE_DESC_TEMPLATE = "여야 주요 정치인 {p}명의 공개 발언 {n}개를 언론 보도 원문 그대로 모은 기록."
 DISCLAIMER = "언론 보도에 인용된 공개 발언을 원문 그대로 정리한 아카이브. 오류·정정은 요청해 주세요."
 # 이번 볼트에서 제외할 인물(대통령 관련 내용 전체)
 EXCLUDED_PERSON_IDS = {"lee"}
@@ -56,8 +56,16 @@ PERSON_PARTY = {
     "kim": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
     "hanb": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
     "jeongcr": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "park": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "jin": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
     "jang": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
     "jeong": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "oh": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "kimg": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "ahn": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "ljs": {"party": "개혁신당", "short": "개혁신당", "color": "#FF7210", "cls": "rp"},
+    "cheon": {"party": "개혁신당", "short": "개혁신당", "color": "#FF7210", "cls": "rp"},
+    "cho": {"party": "조국혁신당", "short": "조국혁신당", "color": "#0073CF", "cls": "rkp"},
     "hanhd": {"party": "무소속", "short": "무소속", "color": "#3B372E", "cls": "ind"},
 }
 
@@ -114,6 +122,78 @@ PERSON_PHOTOS = {
         "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
         "page": "https://commons.wikimedia.org/wiki/File:Han_dong_hoon_2026.png",
         "date": "2026-06-04",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "ljs": {
+        "file": "Lee Jun-seok's Portait (2024.11) (cropped).jpg",
+        "author": "대한민국 국회 (National Assembly of South Korea)",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Lee_Jun-seok%27s_Portait_(2024.11)_(cropped).jpg",
+        "date": "2024-11-10",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "cho": {
+        "file": "Cho Kuk's Portrait (2024.12).jpg",
+        "author": "Korea Newswire (뉴스1)",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Cho_Kuk%27s_Portrait_(2024.12).jpg",
+        "date": "2024-12-04",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "oh": {
+        "file": "오세훈 서울시장 (cropped).jpg",
+        "author": "서울특별시 (Seoul Metropolitan Government)",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:%EC%98%A4%EC%84%B8%ED%9B%88_%EC%84%9C%EC%9A%B8%EC%8B%9C%EC%9E%A5_(cropped).jpg",
+        "date": "2024-06-24",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "cheon": {
+        "file": "천하람.jpg",
+        "author": "해당 저작자 (Commons 파일 참조)",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:%EC%B2%9C%ED%95%98%EB%9E%8C.jpg",
+        "date": "2023-02-22",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "park": {
+        "file": "Park Chan-dae's Portrait (2024).jpg",
+        "author": "대한민국 국회 (National Assembly of South Korea)",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Park_Chan-dae%27s_Portrait_(2024).jpg",
+        "date": "2024-10-04",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "jin": {
+        "file": "Jin Seong-jun 20250416.jpg",
+        "author": "경기도 (Gyeonggi Province)",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Jin_Seong-jun_20250416.jpg",
+        "date": "2025-04-16",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "kimg": {
+        "file": "Kim Gi-hyeon 2014-07-01.jpg",
+        "author": "울산광역시 총무과",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Kim_Gi-hyeon_2014-07-01.jpg",
+        "date": "2014-07-01",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "ahn": {
+        "file": "Ahn Cheol-soo April 2025 (crop).png",
+        "author": "국민의힘TV",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Ahn_Cheol-soo_April_2025_(crop).png",
+        "date": "2025-04-26",
         "edit": "얼굴 크롭·400×400 축소",
     },
 }
@@ -189,7 +269,7 @@ def slug_of(sub: str, file_base: str) -> str:
     return sub + "/" + re.sub(r"\s", "-", file_base)
 
 # 화면에 노출하는 인물 순서 — 같은 직책을 여당·야당 번갈아 놓아 비중을 같게 한다.
-PERSON_DISPLAY_ORDER = ["kim", "jang", "hanb", "jeong", "jeongcr", "hanhd"]
+PERSON_DISPLAY_ORDER = ["kim", "park", "hanb", "jin", "jeongcr", "cho", "jang", "kimg", "jeong", "oh", "ahn", "ljs", "cheon", "hanhd"]
 
 # 발언 노트 파일명에 쓸 짧은 제목(날짜·인물과 함께 파일명이 된다). 원문 인용을 압축한 표제.
 QUOTE_TITLES = {
@@ -309,6 +389,77 @@ QUOTE_TITLES = {
     "jeongcr-16": "전북에 반도체 소부장 공장",
     "jeongcr-17": "안 되면 다수결 표결 처리",
     "jeongcr-18": "진료는 의사 약은 약사에게",
+    # 6차 — 이준석
+    "ljs-01": "법정은 권력의 대기실",
+    "ljs-02": "법전보다 권력의 표정",
+    "ljs-03": "법관 탄핵의 실질적 요건",
+    "ljs-04": "특검 추천은 개혁신당이",
+    "ljs-05": "사전투표 폐지와 참정권 제약",
+    "ljs-06": "종부세는 폐지해야 하는 것 아니냐",
+    "ljs-08": "황금알 낳는 거위를 치킨 튀겨먹는",
+    "ljs-09": "대미 투자 약속과 환율",
+    # 6차 — 조국
+    "cho-01": "실점을 사법개혁으로 만회하자",
+    "cho-02": "제2, 제3의 조희대가 등장",
+    "cho-03": "탄핵은 파사, 사법개혁은 현정",
+    "cho-04": "구법 적용은 위헌·위법",
+    "cho-05": "호남 AI 반도체엔 물과 전기",
+    "cho-06": "한국형 녹색대전환의 모범 사례",
+    "cho-07": "수사와 기소의 분리",
+    "cho-08": "지방분권 원포인트 개헌",
+    # 6차 — 오세훈
+    "oh-01": "사법부까지 장악하겠다는 것",
+    "oh-02": "헌법 정신을 유린한 사실상의 내란",
+    "oh-03": "일권 국가로 전락",
+    "oh-04": "대통령에 대한 세 가지 요구",
+    "oh-05": "대출 제한·세금 중과는 효과 없다",
+    "oh-06": "참정권 침해이자 헌정 유린",
+    "oh-07": "권한만 있고 책임은 없는 조직",
+    "oh-08": "강남 3구는 내리고 그 외는 오르고",
+    # 6차 — 천하람
+    "cheon-01": "2년 전 계엄과 같은 헌법 파괴",
+    "cheon-02": "260쪽 탄핵안은 시간 끌기",
+    "cheon-03": "비상계엄 못지않은 미친 짓",
+    "cheon-04": "사법 3법은 복수 정치",
+    "cheon-05": "이게 무슨 전쟁 추경이냐",
+    "cheon-06": "중국인 짐 캐리 서비스에 300억",
+    "cheon-07": "이런 분들이 무슨 마귀입니까",
+    "cheon-08": "권한은 없애고 책임도 없애",
+    # 6차 — 박찬대
+    "park-01": "미래가 만들어지는 곳은 지역",
+    "park-02": "지역의 미래까지 뒷받침하는 기금",
+    "park-03": "부동산 위축과 지방세 수입",
+    "park-04": "AI는 이미 잘하는 산업에 먼저",
+    "park-05": "반도체 후공정 경쟁력",
+    "park-06": "지방교부세 41조 감소",
+    "park-07": "지방교부세로 지급하는 방안",
+    "park-08": "미래에 대한 투자가 있어야",
+    # 6차 — 진성준
+    "jin-01": "헌법을 수호할 의지가 없고",
+    "jin-02": "7월 보유세 인상 가능성",
+    "jin-03": "보유세 강화·거래세 인하 원칙",
+    "jin-04": "보유세 높이고 거래세 낮추자",
+    "jin-05": "총 시가 기준 종부세 합산 과세",
+    "jin-06": "국민이 낸 세금은 국민에게",
+    "jin-07": "초과세수와 초과이윤 구분",
+    "jin-08": "AI는 모든 산업의 기반",
+    # 6차 — 김기현
+    "kimg-01": "탈옥을 위한 정치 테러",
+    "kimg-02": "탄핵소추 취소 결의안",
+    "kimg-03": "오만불손·구제불능",
+    "kimg-04": "중국의 추격은 현실",
+    "kimg-05": "반도체는 국가 안보 전략산업",
+    "kimg-06": "청년의 꿈에 세금폭탄",
+    "kimg-07": "정부라기보다 세금 강도단",
+    # 6차 — 안철수
+    "ahn-01": "독재로 나아가는 전주곡",
+    "ahn-02": "하명 탄핵의 앞잡이들",
+    "ahn-03": "불소추 특권과 진행 중인 재판",
+    "ahn-04": "다음 대통령이 감옥으로 보낼 것",
+    "ahn-05": "반도체 초과세수 100조",
+    "ahn-06": "배당을 받고 싶으면 주식을 사라",
+    "ahn-07": "기업 수익 국가가 나누는 건 공산주의",
+    "ahn-08": "배당·성과급이 먼저다",
 }
 
 # 태그 — 쟁점마다 공백·가운뎃점 없는 짧은 태그(필터용)
@@ -385,12 +536,18 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     quotes = [q for q in D["quotes"] if q["person"] not in EXCLUDED_PERSON_IDS]
     comparisons = [c for c in D["comparisons"] if c["person"] not in EXCLUDED_PERSON_IDS]
     topics = D["topics"]
+    keywords = D.get("keywords", [])
 
-    SITE_DESC = SITE_DESC_TEMPLATE.format(n=len(quotes))
+    SITE_DESC = SITE_DESC_TEMPLATE.format(p=len(persons), n=len(quotes))
     P = {p["id"]: p for p in persons}
     T = {t["id"]: t for t in topics}
+    KW = {k["id"]: k for k in keywords}
     Q = {q["id"]: q for q in quotes}
     C = {c["id"]: c for c in comparisons}
+    for q in quotes:
+        bad = [k for k in q.get("keywords", []) if k not in KW]
+        if bad:
+            raise SystemExit(f"알 수 없는 키워드: {q['id']} {bad}")
     # 제외된 인물의 발언을 가리키는 비교가 남아 있으면 데이터 오류
     for c in comparisons:
         if c["earlierId"] not in Q or c["laterId"] not in Q:
@@ -409,6 +566,7 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     # ---- 파일명 결정 ----
     person_file = {p["id"]: f"{clean_filename_part(p['name'])}.md" for p in persons}
     topic_file = {t["id"]: f"{clean_filename_part(t['name'])}.md" for t in topics}
+    keyword_file = {k["id"]: f"{clean_filename_part(k['name'])}.md" for k in keywords}
     quote_file = {
         q["id"]: f"{q['date']} {P[q['person']]['name']} {clean_filename_part(QUOTE_TITLES[q['id']])}.md"
         for q in quotes
@@ -423,6 +581,7 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     for kind, mapping in (
         ("인물", person_file),
         ("쟁점", topic_file),
+        ("키워드", keyword_file),
         ("발언", quote_file),
         ("비교", cmp_file),
     ):
@@ -447,12 +606,15 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     def t_wlink(tid: str, alias: str | None = None) -> str:
         return wlink(os.path.splitext(topic_file[tid])[0], alias)
 
+    def k_wlink(kid: str, alias: str | None = None) -> str:
+        return wlink(os.path.splitext(keyword_file[kid])[0], alias)
+
     def c_wlink(cid: str, alias: str | None = None) -> str:
         return wlink(os.path.splitext(cmp_file[cid])[0], alias)
 
     # ---- 출력 폴더 초기화 ----
     os.makedirs(out_dir, exist_ok=True)
-    for sub in ("인물", "쟁점", "발언", "비교"):
+    for sub in ("인물", "쟁점", "키워드", "발언", "비교"):
         d = os.path.join(out_dir, sub)
         if os.path.isdir(d):
             shutil.rmtree(d)
@@ -485,6 +647,7 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             f"description: {yaml_str(' / '.join(lines))}",
             "---",
         ]
+        kws = q.get("keywords", [])
         body = [
             f"**{q['date']}** · {p_wlink(pid)} · {t_wlink(tid)}",
             "",
@@ -494,6 +657,8 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             "",
             f"**출처** · {source_md(src)} · {src['date']}",
         ]
+        if kws:
+            body += ["", "**키워드** · " + " · ".join(k_wlink(k) for k in kws)]
         if q["id"] in cmp_of_quote:
             cid = cmp_of_quote[q["id"]]
             body += ["", f"**비교** · {c_wlink(cid, '같은 쟁점의 앞선 발언과 뒤따른 발언')}"]
@@ -540,6 +705,16 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
         for tid in ptids:
             out.append(f"- {t_wlink(tid)} — {T[tid]['desc']}")
         out.append("")
+        pkws = []
+        for q in pqs:
+            for k in q.get("keywords", []):
+                if k not in pkws:
+                    pkws.append(k)
+        if pkws:
+            out += ["## 키워드", ""]
+            for kid in sorted(pkws, key=lambda k: -sum(1 for q in pqs if k in q.get("keywords", []))):
+                out.append(f"- {k_wlink(kid)} — 발언 {sum(1 for q in pqs if kid in q.get('keywords', []))}개")
+            out.append("")
         if pcids:
             out += [
                 "## 전과 후",
@@ -594,6 +769,44 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             out.append(f"{q['context']} — 출처 {source_md(q['source'])} ({q['source']['date']})")
             out.append("")
         with open(os.path.join(out_dir, "쟁점", topic_file[tid]), "w", encoding="utf-8") as f:
+            f.write("\n".join(out))
+
+    # ---- 키워드 노트 ----
+    for k in keywords:
+        kid = k["id"]
+        kqs = sorted([q for q in quotes if kid in q.get("keywords", [])], key=lambda x: (x["date"], x["id"]))
+        pc = {p["id"]: 0 for p in persons}
+        for q in kqs:
+            pc[q["person"]] += 1
+        speakers = [p for p in persons if pc[p["id"]]]
+        out = [
+            "---",
+            f"title: {yaml_str(k['name'])}",
+            f"약칭: {yaml_str(k['short'])}",
+            "tags:",
+            "  - \"키워드\"",
+            "cssclasses:",
+            "  - \"note-keyword\"",
+            f"description: {yaml_str(k['desc'])}",
+            "---",
+            "",
+            k["desc"],
+            "",
+            f"*발언 {len(kqs)}개 · 말한 인물 {len(speakers)}명*",
+            "",
+            "## 발언",
+            "",
+            "*오래된 순*",
+            "",
+        ]
+        for q in kqs:
+            out.append(f"### {q['date']} · {p_wlink(q['person'])} · {quote_wlink(q)}")
+            out.append("")
+            out.extend(md_quote_block(quote_lines(q)))
+            out.append("")
+            out.append(f"{q['context']} — 출처 {source_md(q['source'])} ({q['source']['date']})")
+            out.append("")
+        with open(os.path.join(out_dir, "키워드", keyword_file[kid]), "w", encoding="utf-8") as f:
             f.write("\n".join(out))
 
     # ---- 비교 노트 ----
@@ -662,11 +875,14 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     home += ["", "## 인물", ""]
     for p in persons:
         home.append(f"- {p_wlink(p['id'])} — {p['role']} · {p['note']}")
+    home += ["", "## 키워드", ""]
+    for k in keywords:
+        home.append(f"- {k_wlink(k['id'])} — {k['desc']}")
     home += [
         "",
         "## 볼트 안내",
         "",
-        "- `인물/` 인물별 발언 목록 · `쟁점/` 쟁점별 발언과 전과 후 · `발언/` 발언 한 건 · `비교/` 같은 사람·같은 쟁점 앞뒤 발언",
+        "- `인물/` 인물별 발언 목록 · `쟁점/` 쟁점별 발언과 전과 후 · `키워드/` 키워드별 발언 · `발언/` 발언 한 건 · `비교/` 같은 사람·같은 쟁점 앞뒤 발언",
         "- 옵시디언에서 `content` 폴더를 볼트로 열면 그래프 색 그룹(`.obsidian/graph.json`)이 그대로 적용됩니다.",
         "- 웹 홈은 Quartz 컴포넌트(`quartz/components/pages/Home.tsx`)로 그리고, 데이터는 이 스크립트가 `quartz/components/home-data.json`에 생성합니다.",
         "",
@@ -678,9 +894,9 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     # 본문은 Content.tsx가 Explore 컴포넌트로 그린다. 여기서는 Quartz 라우트가 생기도록
     # frontmatter만 있는 노트 파일을 만든다.
     explore_pages = [
-        ("매트릭스", "인물 × 쟁점 매트릭스", "인물 6명과 쟁점 6개의 발언 36칸을 한눈에 보는 매트릭스."),
-        ("타임라인", "발언 타임라인", "발언 108개를 월별 히트 스트립·기간·인물·쟁점·검색으로 거르는 타임라인."),
-        ("전과 후", "같은 사람, 같은 쟁점 — 전과 후", "같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언을 나란히 둔 비교 14쌍."),
+        ("매트릭스", "인물 × 키워드 매트릭스", f"인물 {len(persons)}명과 키워드 {len(keywords)}개의 발언을 한눈에 보는 매트릭스."),
+        ("타임라인", "발언 타임라인", f"발언 {len(quotes)}개를 월별 히트 스트립·기간·인물·쟁점·검색으로 거르는 타임라인."),
+        ("전과 후", "같은 사람, 같은 쟁점 — 전과 후", f"같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언을 나란히 둔 비교 {len(comparisons)}쌍."),
         ("지도", "말의 지도", "인물·쟁점·발언을 선으로 이은 연결 지도."),
     ]
     for fname, title, desc in explore_pages:
@@ -755,7 +971,7 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
 
     # ---- 위키링크 검증 ----
     notes = {}
-    for sub in ("인물", "쟁점", "발언", "비교"):
+    for sub in ("인물", "쟁점", "키워드", "발언", "비교"):
         for fn in os.listdir(os.path.join(out_dir, sub)):
             base = os.path.splitext(fn)[0]
             notes[base] = f"{sub}/{fn}"
@@ -782,6 +998,7 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             "id": q["id"],
             "person": q["person"],
             "topic": q["topic"],
+            "keywords": list(q.get("keywords", [])),
             "date": q["date"],
             "lines": quote_lines(q),
             "context": q["context"],
@@ -795,9 +1012,12 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
 
     person_count = {p["id"]: 0 for p in persons}
     topic_count = {t["id"]: 0 for t in topics}
+    keyword_count = {k["id"]: 0 for k in keywords}
     for q in quotes:
         person_count[q["person"]] += 1
         topic_count[q["topic"]] += 1
+        for kid in q.get("keywords", []):
+            keyword_count[kid] += 1
 
     def days_between(a: str, b: str) -> int:
         from datetime import date as _date
@@ -813,6 +1033,7 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             "quotes": len(quotes),
             "persons": len(persons),
             "topics": len(topics),
+            "keywords": len(keywords),
             "comparisons": len(comparisons),
             "sources": len({q["source"]["url"] for q in quotes}),
         },
@@ -844,6 +1065,17 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
                 "slug": slug_of("쟁점", os.path.splitext(topic_file[t["id"]])[0]),
             }
             for t in topics
+        ],
+        "keywords": [
+            {
+                "id": k["id"],
+                "name": k["name"],
+                "short": k["short"],
+                "desc": k["desc"],
+                "count": keyword_count[k["id"]],
+                "slug": slug_of("키워드", os.path.splitext(keyword_file[k["id"]])[0]),
+            }
+            for k in keywords
         ],
         "quotes": [q_entry(q) for q in quotes],
         # 오늘의 한 문장 — 날짜 최신, 같은 날이면 id 큰 발언. OG 이미지·홈 히어로가 같은 값을 쓴다.

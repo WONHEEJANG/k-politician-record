@@ -1,113 +1,121 @@
-import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "../types"
+import { QuartzComponent, QuartzComponentConstructor } from "../types"
 // @ts-ignore
-import script from "../scripts/home.inline"
+import homeScript from "../scripts/home.inline"
+// @ts-ignore
 import style from "../styles/home.scss"
-import { D, HomeTop, HomeFoot, splitKeyword, shortRole, type Person } from "./HomeChrome"
+import { D, HomeTop, HomeFoot, splitKeyword, shortRole, type Person, type Keyword } from "./HomeChrome"
 
-/* ── 5차 키워드 중심 얼굴 링 좌표 (%) — 데스크톱 1200×660 / 모바일 390×560 ── */
+/* ── 6차: 가운데 키워드 구름 + 둘레에 정치인 14명 얼굴 ─────────────────
+   좌표는 무대(stage) 기준 %(노드 중심). 데스크톱·모바일 두 벌. */
 type Pt = { x: number; y: number }
-const KW_D: Record<string, Pt> = {
-  kim: { x: 23.333, y: 50 },
-  jeongcr: { x: 26.917, y: 33.333 },
-  hanb: { x: 26.917, y: 66.667 },
-  jang: { x: 73.083, y: 33.333 },
-  jeong: { x: 76.667, y: 50 },
-  hanhd: { x: 73.083, y: 66.667 },
+const POS_D: Record<string, Pt> = {
+  // 왼쪽 — 더불어민주당·조국혁신당
+  park: { x: 8, y: 24 },
+  kim: { x: 8, y: 50 },
+  jeongcr: { x: 8, y: 76 },
+  jin: { x: 22, y: 24 },
+  cho: { x: 22, y: 50 },
+  hanb: { x: 22, y: 76 },
+  // 위 — 개혁신당
+  ljs: { x: 40, y: 7 },
+  cheon: { x: 60, y: 7 },
+  // 오른쪽 — 국민의힘·무소속
+  oh: { x: 78, y: 24 },
+  jang: { x: 78, y: 50 },
+  kimg: { x: 78, y: 76 },
+  ahn: { x: 92, y: 24 },
+  jeong: { x: 92, y: 50 },
+  hanhd: { x: 92, y: 76 },
 }
-const KW_M: Record<string, Pt> = {
-  kim: { x: 16.154, y: 50 },
-  jeongcr: { x: 20.692, y: 34.821 },
-  hanb: { x: 20.692, y: 65.179 },
-  jang: { x: 79.308, y: 34.821 },
-  jeong: { x: 83.846, y: 50 },
-  hanhd: { x: 79.308, y: 65.179 },
+const POS_M: Record<string, Pt> = {
+  ljs: { x: 25, y: 6 },
+  cheon: { x: 75, y: 6 },
+  park: { x: 10, y: 25 },
+  kim: { x: 10, y: 41.5 },
+  cho: { x: 10, y: 58 },
+  jin: { x: 10, y: 74.5 },
+  oh: { x: 90, y: 25 },
+  jang: { x: 90, y: 41.5 },
+  kimg: { x: 90, y: 58 },
+  ahn: { x: 90, y: 74.5 },
+  jeongcr: { x: 14, y: 90 },
+  hanb: { x: 38, y: 90 },
+  hanhd: { x: 62, y: 90 },
+  jeong: { x: 86, y: 90 },
 }
-const KW_SIDE: Record<string, "l" | "r"> = {
-  kim: "l",
-  jeongcr: "l",
-  hanb: "l",
-  jang: "r",
-  jeong: "r",
-  hanhd: "r",
+const SIDE: Record<string, "l" | "r"> = {
+  kim: "l", park: "l", jeongcr: "l", jin: "l", cho: "l", hanb: "l",
+  oh: "r", jang: "r", kimg: "r", ahn: "r", jeong: "r", hanhd: "r",
+  ljs: "l", cheon: "r",
 }
+
+/** 발언 수 → 키워드 글자 크기(px). 가장 큰 키워드도 화면을 먹지 않게 완만하게. */
+const kwFont = (count: number) => Math.round(12 + Math.sqrt(Math.max(count, 1)) * 3.6)
 
 const Home: QuartzComponent = () => {
   const d = D
   const persons = d.persons
-  const topics = d.topics
-  const defaultTopic = topics.find((t) => t.id === "judicial") ?? topics[0]
+  const keywords = d.keywords ?? []
+  const defaultKw = [...keywords].sort((a, b) => b.count - a.count)[0] ?? keywords[0]
   const dataJson = JSON.stringify(d).replace(/</g, "\\u003c")
 
   const nodeStyle = (p: Person) =>
-    `--x:${KW_D[p.id].x}%;--y:${KW_D[p.id].y}%;--mx:${KW_M[p.id].x}%;--my:${KW_M[p.id].y}%`
-
-  const lineSvg = (pos: Record<string, Pt>, cls: string) => (
-    <svg class={`kw-lines ${cls}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {persons.map((p, i) => (
-        <line
-          class={`kw-line party-${p.partyClass}`}
-          data-person={p.id}
-          style={`--i:${i}`}
-          x1="50"
-          y1="50"
-          x2={pos[p.id].x}
-          y2={pos[p.id].y}
-          pathLength="1"
-        />
-      ))}
-    </svg>
-  )
+    `--x:${POS_D[p.id].x}%;--y:${POS_D[p.id].y}%;--mx:${POS_M[p.id].x}%;--my:${POS_M[p.id].y}%`
 
   return (
-    <div class="home fm-home kw-home" id="kw-home" data-keyword={defaultTopic.id} data-open="false">
+    <div class="home fm-home kw-home" id="kw-home" data-keyword={defaultKw?.id ?? ""} data-open="false">
       <HomeTop active="home" />
 
-      {/* ── 첫 화면: 가운데 키워드 + 둘레에 얼굴 6 ─────────────── */}
+      {/* ── 첫 화면: 가운데 키워드 구름 + 둘레에 얼굴 14 ─────────────── */}
       <section class="kw-hero" id="kw-hero" aria-label="키워드로 발언 찾기">
-        <div class="kw-topics" id="kw-topics" role="group" aria-label="다른 키워드">
-          {topics.map((t) => (
-            <button
-              type="button"
-              class={`kw-chip${t.id === defaultTopic.id ? " is-current" : ""}`}
-              data-topic={t.id}
-              aria-pressed={t.id === defaultTopic.id ? "true" : "false"}
-            >
-              {t.col}
-            </button>
-          ))}
-        </div>
-
         <div class="kw-stage" id="kw-stage">
-          {lineSvg(KW_D, "kw-lines-d")}
-          {lineSvg(KW_M, "kw-lines-m")}
+          <svg class="kw-lines" id="kw-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {persons.map((p, i) => (
+              <line
+                class={`kw-line party-${p.partyClass}`}
+                data-person={p.id}
+                style={`--i:${i}`}
+                x1="50"
+                y1="50"
+                x2={POS_D[p.id].x}
+                y2={POS_D[p.id].y}
+                pathLength="1"
+              />
+            ))}
+          </svg>
 
-          <button
-            type="button"
-            class="kw-core"
-            id="kw-core"
-            data-topic={defaultTopic.id}
-            aria-expanded="false"
-            aria-label={`키워드 ${defaultTopic.col} — 눌러서 발언 보기`}
-          >
-            <span class="kw-core-word" id="kw-core-word">
-              {splitKeyword(defaultTopic.col).map((piece, i) => (
-                <span class="kw-piece" key={i}>
-                  {piece}
+          <div class="kw-cloud" id="kw-cloud" role="group" aria-label="키워드 구름">
+            {keywords.map((k: Keyword) => (
+              <button
+                type="button"
+                class={`kw-word${k.id === defaultKw?.id ? " is-current" : ""}`}
+                data-keyword={k.id}
+                data-count={k.count}
+                style={`--fs:${kwFont(k.count)}px`}
+                aria-pressed={k.id === defaultKw?.id ? "true" : "false"}
+                aria-label={`키워드 ${k.short} — 발언 ${k.count}개 보기`}
+                title={`${k.short} · 발언 ${k.count}개`}
+              >
+                <span class="kw-word-text">
+                  {splitKeyword(k.short).map((piece, i) => (
+                    <span class="kw-piece" key={i}>
+                      {piece}
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
-            <span class="kw-core-hint" id="kw-core-hint" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </span>
-          </button>
+                <span class="kw-word-n" aria-hidden="true">
+                  {k.count}
+                </span>
+              </button>
+            ))}
+          </div>
 
           {persons.map((p) => (
             <div
               class={`kw-node-wrap party-${p.partyClass}`}
               data-person={p.id}
-              data-side={KW_SIDE[p.id]}
+              data-side={SIDE[p.id]}
+              data-pos={POS_M[p.id].y > 90 ? "bottom" : "top"}
               style={nodeStyle(p)}
             >
               <button
@@ -115,7 +123,7 @@ const Home: QuartzComponent = () => {
                 class={`kw-node party-${p.partyClass}`}
                 data-person={p.id}
                 aria-pressed="false"
-                aria-label={`${p.name} ${p.role} — ${defaultTopic.col} 발언 보기`}
+                aria-label={`${p.name} ${p.role} — 키워드별 발언 보기`}
               >
                 <span class="kw-ring">
                   <img
@@ -132,7 +140,7 @@ const Home: QuartzComponent = () => {
                 <b>{p.name}</b>
                 <i>{shortRole(p)}</i>
               </span>
-              <div class={`kw-bubble side-${KW_SIDE[p.id]}`} data-bubble={p.id} aria-hidden="true"></div>
+              <div class={`kw-bubble side-${SIDE[p.id]}`} data-bubble={p.id} aria-hidden="true"></div>
             </div>
           ))}
         </div>
@@ -151,6 +159,6 @@ const Home: QuartzComponent = () => {
 }
 
 Home.css = style
-Home.afterDOMLoaded = script
+Home.afterDOMLoaded = homeScript
 
 export default (() => Home) satisfies QuartzComponentConstructor

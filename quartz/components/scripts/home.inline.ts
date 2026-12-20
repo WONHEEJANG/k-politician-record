@@ -12,6 +12,7 @@ type Q = {
   id: string
   person: string
   topic: string
+  keywords?: string[]
   date: string
   lines: string[]
   context: string
@@ -64,14 +65,16 @@ type MapEdge = {
   label: string
   primary: string
 }
+type K = { id: string; name: string; short: string; desc: string; count: number; slug: string }
 type HomeData = {
   updated: string
   siteName: string
   description: string
   disclaimer: string
-  stats: { quotes: number; persons: number; topics: number; comparisons: number; sources: number }
+  stats: { quotes: number; persons: number; topics: number; keywords?: number; comparisons: number; sources: number }
   persons: P[]
   topics: T[]
+  keywords?: K[]
   quotes: Q[]
   today?: Q
   map: {
@@ -125,14 +128,34 @@ function initHome() {
   const T: Record<string, T> = {}
   D.persons.forEach((p) => (P[p.id] = p))
   D.topics.forEach((t) => (T[t.id] = t))
+  const KEYWORDS: K[] = D.keywords || []
+  const K: Record<string, K> = {}
+  KEYWORDS.forEach((k) => (K[k.id] = k))
+  const TOPIC_TO_KEYWORD: Record<string, string> = {
+    judicial: "kw-court",
+    election: "kw-election",
+    realestate: "kw-realestate",
+    ai: "kw-ai",
+    fiscal: "kw-budget",
+    prosecution: "kw-prosecution",
+  }
 
   const latestDate = D.quotes.reduce((m, q) => (q.date > m ? q.date : m), "")
   // 오늘의 한 문장 — 데이터의 today(날짜 최신, 같은 날이면 id 큰 순)를 쓴다.
   const latestQuote = D.today || D.quotes.find((q) => q.date === latestDate)!
-  const DEFAULT_KEYWORD = (D.topics.find((t) => t.id === "judicial") || D.topics[0]).id
-  // state.topic·person·query·from·to는 타임라인·매트릭스 필터,
-  // state.keyword·open은 5차 홈의 가운데 키워드와 펼침 상태다.
-  const state = { person: "", topic: "", keyword: DEFAULT_KEYWORD, open: false, query: "", from: "", to: "" }
+  const DEFAULT_KEYWORD = ([...KEYWORDS].sort((a, b) => b.count - a.count)[0] || KEYWORDS[0] || { id: "" }).id
+  // state.topic·person·query·from·to는 타임라인 필터, state.mxKeyword는 매트릭스 선택,
+  // state.keyword·open은 6차 홈의 가운데 키워드 구름과 펼침 상태다.
+  const state = {
+    person: "",
+    topic: "",
+    mxKeyword: "",
+    keyword: DEFAULT_KEYWORD,
+    open: false,
+    query: "",
+    from: "",
+    to: "",
+  }
   const FILTER_KEY = "krecord:filters:v1"
   const allMonths = Array.from(new Set(D.quotes.map((q) => q.date.slice(0, 7)))).sort()
   const MONTH_RE = /^\d{4}-\d{2}$/
@@ -172,6 +195,19 @@ function initHome() {
     )
     return hit ? hit.id : ""
   }
+  function matchKeyword(raw: string): string {
+    const v = norm(raw)
+    if (!v) return ""
+    const hit = KEYWORDS.find(
+      (k) =>
+        norm(k.id) === v ||
+        norm(k.short) === v ||
+        norm(k.name) === v ||
+        norm(k.short).includes(v) ||
+        norm(k.name).includes(v),
+    )
+    return hit ? hit.id : ""
+  }
   function applyParams(sp: URLSearchParams) {
     const p = sp.get("p") || ""
     const t = sp.get("t") || ""
@@ -179,13 +215,25 @@ function initHome() {
     const q = sp.get("q") || ""
     state.person = ""
     state.topic = ""
+    state.mxKeyword = ""
     state.query = ""
     state.from = ""
     state.to = ""
     state.keyword = DEFAULT_KEYWORD
     state.open = false
     if (p) state.person = matchPerson(decodeParam(p))
-    if (t) state.topic = matchTopic(decodeParam(t))
+    if (t) {
+      const kwHit = isHome ? matchKeyword(decodeParam(t)) : ""
+      if (kwHit) {
+        state.keyword = kwHit
+      } else {
+        state.topic = matchTopic(decodeParam(t))
+        if (isHome && state.topic) {
+          const mapped = TOPIC_TO_KEYWORD[state.topic]
+          if (mapped && K[mapped]) state.keyword = mapped
+        }
+      }
+    }
     if (m) {
       const parts = decodeParam(m).split("~").map((s) => s.trim())
       let a = MONTH_RE.test(parts[0] || "") ? parts[0] : ""
@@ -203,8 +251,7 @@ function initHome() {
     if (q) state.query = decodeParam(q)
     if (searchInput) searchInput.value = state.query
     if (isHome) {
-      state.keyword = state.topic || DEFAULT_KEYWORD
-      state.open = !!state.topic || !!state.person
+      state.open = !!t || !!state.person
     }
   }
   function readURLState() {
@@ -230,7 +277,7 @@ function initHome() {
   function currentQueryString(): string {
     const sp = new URLSearchParams()
     if (isHome) {
-      if (state.open) sp.set("t", T[state.keyword].short)
+      if (state.open && K[state.keyword]) sp.set("t", K[state.keyword].short)
       if (state.person) sp.set("p", P[state.person].name)
       if (state.from && state.to) sp.set("m", state.from === state.to ? state.from : `${state.from}~${state.to}`)
       if (state.query.trim()) sp.set("q", state.query.trim())
@@ -317,6 +364,7 @@ function initHome() {
       t.col,
       t.short,
       t.desc,
+      ...(q.keywords || []).flatMap((kid) => [K[kid]?.short || "", K[kid]?.name || "", K[kid]?.desc || ""]),
     ]
       .join(" ")
       .toLowerCase()
@@ -329,9 +377,17 @@ function initHome() {
 
   /** 필터 조합 하나를 그대로 적용했을 때 맞는 발언 수(미리보기·결과 수 공용).
    *  넘기지 않은 항목은 현재 state를 따르고, 빈 문자열을 넘기면 그 항목을 무시한다. */
-  function countWith(f: { person?: string; topic?: string; from?: string; to?: string; query?: string }): number {
+  function countWith(f: {
+    person?: string
+    topic?: string
+    keyword?: string
+    from?: string
+    to?: string
+    query?: string
+  }): number {
     const person = f.person !== undefined ? f.person : state.person
     const topic = f.topic !== undefined ? f.topic : state.topic
+    const keyword = f.keyword !== undefined ? f.keyword : ""
     const from = f.from !== undefined ? f.from : state.from
     const to = f.to !== undefined ? f.to : state.to
     const query = f.query !== undefined ? f.query : state.query
@@ -340,6 +396,7 @@ function initHome() {
     for (const q of D.quotes) {
       if (person && q.person !== person) continue
       if (topic && q.topic !== topic) continue
+      if (keyword && !(q.keywords || []).includes(keyword)) continue
       const mk = q.date.slice(0, 7)
       if (from && mk < from) continue
       if (to && mk > to) continue
@@ -417,16 +474,16 @@ function initHome() {
   function renderPanel() {
     const panel = document.getElementById("mx-panel")
     if (!panel) return
-    if (state.person && state.topic) {
+    if (state.person && state.mxKeyword && K[state.mxKeyword]) {
       const p = P[state.person]
-      const t = T[state.topic]
+      const k = K[state.mxKeyword]
       const qs = D.quotes
-        .filter((q) => q.person === state.person && q.topic === state.topic)
+        .filter((q) => q.person === state.person && (q.keywords || []).includes(state.mxKeyword))
         .sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1))
       panel.innerHTML =
-        `<div class="mx-panel-head"><div class="mpp-title"><span class="mpp-person">${esc(p.name)}</span><span class="mpp-x">×</span><span class="mpp-topic">${esc(t.col)}</span></div><span class="mpp-count">발언 ${qs.length}개</span></div>` +
+        `<div class="mx-panel-head"><div class="mpp-title"><span class="mpp-person">${esc(p.name)}</span><span class="mpp-x">×</span><span class="mpp-topic">${esc(k.short)}</span></div><span class="mpp-count">발언 ${qs.length}개</span></div>` +
         qs.map(cellQuoteHTML).join("") +
-        `<div class="mx-panel-links"><a href="${noteHref(p.slug)}">${esc(p.name)} 노트 →</a><a href="${noteHref(t.slug)}">${esc(t.name)} 노트 →</a></div>`
+        `<div class="mx-panel-links"><a href="${noteHref(p.slug)}">${esc(p.name)} 노트 →</a><a href="${noteHref(k.slug)}">${esc(k.name)} 키워드 노트 →</a></div>`
       panel.classList.add("has-selection")
     } else {
       panel.classList.remove("has-selection")
@@ -512,20 +569,21 @@ function initHome() {
       if (c) c.textContent = String(n)
     })
     document.querySelectorAll<HTMLElement>(".mx-col").forEach((el) => {
-      const tid = el.dataset.topic || ""
-      el.classList.toggle("active", tid === state.topic)
-      const n = countWith({ person: "", topic: tid })
+      const kid = el.dataset.keyword || ""
+      el.classList.toggle("active", !!state.mxKeyword && kid === state.mxKeyword)
+      const n = countWith({ person: "", topic: "", keyword: kid })
       const c = el.querySelector(".mx-col-count")
       if (c) c.textContent = String(n)
     })
     document.querySelectorAll<HTMLElement>(".mx-cell").forEach((el) => {
       const d = el.dataset
-      const sel = !!(state.person && state.topic && d.person === state.person && d.topic === state.topic)
-      const dim = (!!state.person && d.person !== state.person) || (!!state.topic && d.topic !== state.topic)
+      const sel = !!(state.person && state.mxKeyword && d.person === state.person && d.keyword === state.mxKeyword)
+      const dim =
+        (!!state.person && d.person !== state.person) || (!!state.mxKeyword && d.keyword !== state.mxKeyword)
       el.classList.toggle("sel", sel)
       el.classList.toggle("dim", dim)
       const base = Number(d.count || 0)
-      const n = countWith({ person: d.person || "", topic: d.topic || "" })
+      const n = countWith({ person: d.person || "", topic: "", keyword: d.keyword || "" })
       el.classList.toggle("zero-preview", base > 0 && n === 0)
       const dot = el.querySelector(".mx-dot, .mx-empty")
       if (dot) {
@@ -557,23 +615,16 @@ function initHome() {
     updateRangePreview()
   }
 
-  /* ───────────────────────── 5차 키워드 중심 홈 ───────────────────────── */
+  /* ───────────────────────── 6차 키워드 구름 + 얼굴 14 홈 ───────────────────────── */
 
   const kwHome = document.getElementById("kw-home")
   const kwStage = document.getElementById("kw-stage")
-  const kwCore = document.getElementById("kw-core")
-  const kwWord = document.getElementById("kw-core-word")
-  const kwTopicsEl = document.getElementById("kw-topics")
+  const kwCloud = document.getElementById("kw-cloud")
   const kwListEl = document.getElementById("kw-list")
   const kwSearchEl = document.getElementById("kw-search")
+  const kwLinesEl = document.getElementById("kw-lines") as unknown as SVGSVGElement | null
   const kwNodes = Array.from(document.querySelectorAll<HTMLElement>(".kw-node-wrap"))
-
-  const splitKeywordHtml = (s: string) => {
-    const parts = s.split("·")
-    return parts
-      .map((part, i) => `<span class="kw-piece">${esc(i < parts.length - 1 ? part + "·" : part)}</span>`)
-      .join("")
-  }
+  const kwWords = Array.from(document.querySelectorAll<HTMLElement>(".kw-word"))
 
   const kwPreviewLines = (lines: string[]) => lines.map((l) => `<span class="ql">${esc(l)}</span>`).join("")
 
@@ -586,54 +637,78 @@ function initHome() {
   const qNewestFirst = (a: Q, b: Q) =>
     a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1
 
-  function kwQuotes(pid: string, tid: string): Q[] {
-    return D.quotes.filter((q) => q.person === pid && q.topic === tid).sort(qNewestFirst)
+  function kwQuotes(pid: string, kid: string): Q[] {
+    return D.quotes.filter((q) => q.person === pid && (q.keywords || []).includes(kid)).sort(qNewestFirst)
+  }
+
+  const isNarrow = () => {
+    try {
+      return window.matchMedia("(max-width: 900px)").matches
+    } catch {
+      return false
+    }
+  }
+
+  function positionKwLines() {
+    if (!kwLinesEl) return
+    const narrow = isNarrow()
+    kwLinesEl.querySelectorAll<SVGLineElement>(".kw-line").forEach((ln) => {
+      const w = kwNodes.find((n) => n.dataset.person === ln.dataset.person)
+      if (!w) return
+      const x = (narrow ? w.style.getPropertyValue("--mx") : w.style.getPropertyValue("--x")).replace("%", "")
+      const y = (narrow ? w.style.getPropertyValue("--my") : w.style.getPropertyValue("--y")).replace("%", "")
+      if (x) ln.setAttribute("x2", x)
+      if (y) ln.setAttribute("y2", y)
+    })
   }
 
   function renderKwStage() {
     if (!kwHome || !kwStage) return
-    const tid = state.keyword
-    const t = T[tid] || D.topics[0]
+    const kid = state.keyword
+    const k = K[kid] || KEYWORDS[0]
+    if (!k) return
     kwHome.dataset.open = state.open ? "true" : "false"
-    kwHome.dataset.keyword = tid
+    kwHome.dataset.keyword = kid
     kwHome.classList.toggle("is-open", state.open)
     kwHome.classList.toggle("has-person", !!state.person)
-    if (!state.open && kwStage) kwStage.classList.remove("replay")
+    if (!state.open) kwStage.classList.remove("replay")
 
-    if (kwWord && kwWord.textContent !== t.col) kwWord.innerHTML = splitKeywordHtml(t.col)
-    if (kwCore) {
-      kwCore.dataset.topic = tid
-      kwCore.setAttribute("aria-expanded", state.open ? "true" : "false")
-      kwCore.setAttribute("aria-label", `키워드 ${t.col} — ${state.open ? "접기" : "발언 보기"}`)
-    }
-
-    if (kwTopicsEl) {
-      kwTopicsEl.querySelectorAll<HTMLElement>(".kw-chip").forEach((el) => {
-        const cur = (el.dataset.topic || "") === tid
-        el.classList.toggle("is-current", cur)
-        el.setAttribute("aria-pressed", cur ? "true" : "false")
-      })
-    }
+    kwWords.forEach((el) => {
+      const wkid = el.dataset.keyword || ""
+      const wk = K[wkid]
+      const cur = wkid === kid
+      el.classList.toggle("is-current", cur)
+      el.classList.toggle("is-active-kw", cur && state.open)
+      el.setAttribute("aria-pressed", cur && state.open ? "true" : "false")
+      el.setAttribute(
+        "aria-label",
+        `키워드 ${wk?.short || ""} — ${cur && state.open ? "접기" : `발언 ${wk?.count || 0}개 보기`}`,
+      )
+    })
+    positionKwLines()
 
     kwNodes.forEach((w) => {
       const pid = w.dataset.person || ""
       const sel = pid === state.person
       w.classList.toggle("is-sel", sel)
-      const qs = kwQuotes(pid, tid)
+      const qs = kwQuotes(pid, kid)
       w.classList.toggle("no-quote", qs.length === 0)
+      w.classList.toggle("has-quote", qs.length > 0)
+      w.classList.toggle("is-linked", state.open && qs.length > 0)
       const btn = w.querySelector(".kw-node")
       if (btn) {
         btn.setAttribute("aria-pressed", sel ? "true" : "false")
         btn.setAttribute(
           "aria-label",
-          `${P[pid]?.name || ""} ${P[pid]?.role || ""} — ${t.col} 발언 ${qs.length}개 보기`,
+          `${P[pid]?.name || ""} ${P[pid]?.role || ""} — ${k.short} 발언 ${qs.length}개 보기`,
         )
       }
       const bub = w.querySelector(".kw-bubble") as HTMLElement | null
       if (bub) {
         if (state.open && qs.length) {
           const q = qs[0]
-          bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}</time><p>${esc(q.lines[0])}</p>`
+          const more = qs.length > 1 ? `<em>+${qs.length - 1}</em>` : ""
+          bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}${more}</time><p>${esc(q.lines[0])}</p>`
           bub.classList.add("show")
         } else {
           bub.classList.remove("show")
@@ -660,11 +735,13 @@ function initHome() {
       kwListEl.classList.remove("is-open")
       return
     }
-    const tid = state.keyword
-    const t = T[tid] || D.topics[0]
+    const kid = state.keyword
+    const k = K[kid] || KEYWORDS[0]
+    if (!k) return
+    const speakers = D.persons.filter((p) => kwQuotes(p.id, kid).length > 0).length
     const blocks = D.persons
       .map((p) => {
-        const qs = kwQuotes(p.id, tid)
+        const qs = kwQuotes(p.id, kid)
         if (!qs.length) return ""
         const latestQ = qs[0]
         const expanded = state.person === p.id
@@ -685,7 +762,7 @@ function initHome() {
             ${qs.map(kwQuoteBlock).join("")}
             <div class="kwp-links">
               <a href="${noteHref(p.slug)}">${esc(p.name)} 노트 →</a>
-              <a href="${noteHref(t.slug)}">${esc(t.col)} 쟁점 노트 →</a>
+              <a href="${noteHref(k.slug)}">${esc(k.short)} 키워드 노트 →</a>
             </div>
           </div>`
               : ""
@@ -695,9 +772,9 @@ function initHome() {
       .join("")
     kwListEl.innerHTML = `
       <div class="kwl-head">
-        <h2>${esc(t.col)}</h2>
-        <span class="kwl-meta">발언 ${t.count}개</span>
-        <a class="kwl-note" href="${noteHref(t.slug)}">쟁점 노트 →</a>
+        <h2>${esc(k.short)}</h2>
+        <span class="kwl-meta">발언 ${k.count}개 · ${speakers}명</span>
+        <a class="kwl-note" href="${noteHref(k.slug)}">키워드 노트 →</a>
       </div>
       <div class="kwl-people">${blocks}</div>`
     kwListEl.hidden = false
@@ -763,19 +840,38 @@ function initHome() {
     }
   }
 
-  on(kwCore, "click", (e: MouseEvent) => {
+  function replayLines() {
+    if (kwStage && state.open) {
+      kwStage.classList.remove("replay")
+      void kwStage.offsetWidth
+      kwStage.classList.add("replay")
+    }
+  }
+
+  on(kwCloud, "click", (e: MouseEvent) => {
     e.stopPropagation()
-    state.open = !state.open
-    if (!state.open) state.person = ""
+    const btn = (e.target as Element).closest(".kw-word") as HTMLElement | null
+    if (!btn) return
+    const kid = btn.dataset.keyword || ""
+    if (!kid) return
+    if (kid === state.keyword && state.open) {
+      state.open = false
+      state.person = ""
+      applyAll()
+      return
+    }
+    state.keyword = kid
+    state.person = ""
+    state.open = true
     applyAll()
+    replayLines()
   })
 
   on(kwStage, "click", (e: MouseEvent) => {
     // 무대 안에서 끝난 클릭은 바깥 클릭 처리(document)로 넘기지 않는다.
-    // (렌더 중 innerHTML이 바뀌어 e.target이 DOM에서 떨어져도 안전하게)
     e.stopPropagation()
     const target = e.target as HTMLElement
-    if (target.closest(".kw-core")) return
+    if (target.closest(".kw-word, .kw-cloud")) return
     const node = target.closest(".kw-node") as HTMLElement | null
     if (node) {
       selectKwPerson(node.dataset.person || "")
@@ -794,28 +890,11 @@ function initHome() {
     }
   })
 
-  on(kwTopicsEl, "click", (e: MouseEvent) => {
-    e.stopPropagation()
-    const btn = (e.target as Element).closest(".kw-chip") as HTMLElement | null
-    if (!btn) return
-    const tid = btn.dataset.topic || ""
-    if (!tid || tid === state.keyword) return
-    state.keyword = tid
-    state.person = ""
-    applyAll()
-    if (kwStage && state.open) {
-      kwStage.classList.remove("replay")
-      void kwStage.offsetWidth
-      kwStage.classList.add("replay")
-    }
-  })
-
   on(kwListEl, "click", (e: MouseEvent) => {
     const target = e.target as HTMLElement
     if (target.closest("a")) return
     const head = target.closest(".kwp-head") as HTMLElement | null
     if (head) {
-      // 펼침 렌더로 누른 요소가 DOM에서 떨어지므로 바깥 클릭 처리로 넘기지 않는다.
       e.stopPropagation()
       selectKwPerson(head.dataset.person || "")
     }
@@ -825,13 +904,22 @@ function initHome() {
     if (!isHome || !state.open) return
     const target = e.target as Element | null
     if (!target) return
-    if (target.closest(".kw-core, .kw-node, .kw-bubble, .kw-list, .kw-topics, .kw-search, .home-top, .home-foot")) return
+    if (
+      target.closest(
+        ".kw-word, .kw-cloud, .kw-node, .kw-bubble, .kw-list, .kw-search, .home-top, .home-foot",
+      )
+    )
+      return
     state.open = false
     state.person = ""
     applyAll()
   }
   document.addEventListener("click", onDocOutside)
   window.addCleanup(() => document.removeEventListener("click", onDocOutside))
+
+  const onKwResize = () => positionKwLines()
+  window.addEventListener("resize", onKwResize)
+  window.addCleanup(() => window.removeEventListener("resize", onKwResize))
 
   function applyAll() {
     renderKeywordHome()
@@ -844,6 +932,7 @@ function initHome() {
   function resetFilters() {
     state.person = ""
     state.topic = ""
+    state.mxKeyword = ""
     state.query = ""
     state.from = ""
     state.to = ""
@@ -860,7 +949,7 @@ function initHome() {
     if (cell) {
       if (cell.disabled) return
       state.person = cell.dataset.person || ""
-      state.topic = cell.dataset.topic || ""
+      state.mxKeyword = cell.dataset.keyword || ""
       applyAll()
       return
     }
@@ -873,8 +962,8 @@ function initHome() {
     }
     const col = target.closest(".mx-col") as HTMLElement | null
     if (col) {
-      const tid = col.dataset.topic || ""
-      state.topic = state.topic === tid ? "" : tid
+      const kid = col.dataset.keyword || ""
+      state.mxKeyword = state.mxKeyword === kid ? "" : kid
       applyAll()
     }
   })

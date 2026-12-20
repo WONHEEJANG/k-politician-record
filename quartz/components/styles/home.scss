@@ -2644,9 +2644,13 @@ body:has(#graph.is-full) {
   }
   --p-dp: #004ea2;
   --p-ppp: #e61e2b;
+  --p-rp: #ff7210;
+  --p-rkp: #0073cf;
   --p-ind: #3b372e;
   --p-dp-soft: rgba(0, 78, 162, 0.16);
   --p-ppp-soft: rgba(230, 30, 43, 0.16);
+  --p-rp-soft: rgba(255, 114, 16, 0.18);
+  --p-rkp-soft: rgba(0, 115, 207, 0.16);
   --p-ind-soft: rgba(59, 55, 46, 0.16);
   --wrap: 1180px;
   --pad: clamp(12px, 2.2vw, 24px);
@@ -2654,9 +2658,13 @@ body:has(#graph.is-full) {
 :root[saved-theme="dark"] .home.fm-home {
   --p-dp: #5aa4ee;
   --p-ppp: #ff5b65;
+  --p-rp: #ff9248;
+  --p-rkp: #4aa8ee;
   --p-ind: #cfc8b9;
   --p-dp-soft: rgba(90, 164, 238, 0.22);
   --p-ppp-soft: rgba(255, 91, 101, 0.22);
+  --p-rp-soft: rgba(255, 146, 72, 0.22);
+  --p-rkp-soft: rgba(74, 168, 238, 0.22);
   --p-ind-soft: rgba(207, 200, 185, 0.22);
 }
 
@@ -2964,6 +2972,14 @@ body:has(#graph.is-full) {
 .party-ppp {
   --party: var(--p-ppp);
   --party-soft: var(--p-ppp-soft);
+}
+.party-rp {
+  --party: var(--p-rp);
+  --party-soft: var(--p-rp-soft);
+}
+.party-rkp {
+  --party: var(--p-rkp);
+  --party-soft: var(--p-rkp-soft);
 }
 .party-ind {
   --party: var(--p-ind);
@@ -4625,5 +4641,301 @@ body:has(#graph.is-full) {
   }
   .kws-meta time {
     margin-left: 0;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   6차 — 가운데 키워드 구름 + 둘레에 정치인 14명
+   ═══════════════════════════════════════════════════════════════════ */
+.kw-home .kw-stage {
+  width: 100%;
+  max-width: min(1280px, calc((100vh - 124px) * 1200 / 740));
+  aspect-ratio: 1200 / 740;
+}
+
+/* 키워드 구름 */
+.kw-cloud {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  width: 40%;
+  max-width: 470px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px 13px;
+  padding: 4px 6px;
+  text-align: center;
+}
+.kw-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  margin: 0;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: var(--fs);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease,
+    opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  &:hover {
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 3px;
+  }
+  &.is-current {
+    color: var(--ink);
+  }
+  &.is-active-kw {
+    color: var(--paper);
+    background: var(--ink);
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.6);
+    transform: none;
+  }
+  &.is-active-kw:hover {
+    color: var(--paper);
+    transform: none;
+  }
+}
+.kw-word-text {
+  display: inline;
+}
+.kw-word-n {
+  font-family: var(--mono);
+  font-size: 0.42em;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0;
+}
+.kw-word.is-active-kw .kw-word-n {
+  color: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+.kw-home.is-open .kw-word:not(.is-active-kw) {
+  opacity: 0.6;
+}
+.kw-home.is-open .kw-word:not(.is-active-kw):hover {
+  opacity: 1;
+}
+
+/* 얼굴 14 — 조금 크게 */
+.kw-home .kw-node {
+  width: 92px;
+  height: 92px;
+}
+.kw-home .kw-ring {
+  padding: 4px;
+  img {
+    border-width: 2px;
+  }
+}
+.kw-home .kw-node-wrap.party-ind .kw-ring {
+  padding: 3px;
+  border-width: 3px;
+}
+.kw-home .kw-tag {
+  top: 50px;
+  b {
+    font-size: 0.84rem;
+  }
+  i {
+    font-size: 0.52rem;
+  }
+}
+.kw-home.is-open .kw-node-wrap {
+  opacity: 0.3;
+}
+.kw-home.is-open .kw-node-wrap.has-quote,
+.kw-home.is-open .kw-node-wrap.is-sel {
+  opacity: 1;
+}
+.kw-home.has-person .kw-node-wrap:not(.is-sel) {
+  opacity: 0.42;
+}
+.kw-home.has-person .kw-node-wrap.is-sel {
+  opacity: 1;
+}
+
+/* 말풍선 — 얼굴 아래 */
+.kw-home .kw-bubble {
+  left: 50%;
+  right: auto;
+  top: 84px;
+  width: 156px;
+  transform: translateX(-50%);
+  padding: 5px 8px 6px;
+  border-top-width: 3px;
+  text-align: left;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  &::before,
+  &::after {
+    display: none !important;
+  }
+  time {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.55rem;
+    margin-bottom: 1px;
+    em {
+      font-style: normal;
+      font-family: var(--mono);
+      color: var(--party);
+      font-weight: 700;
+    }
+  }
+  p {
+    font-size: 0.68rem;
+    line-height: 1.36;
+    -webkit-line-clamp: 2;
+  }
+  &.show {
+    display: block;
+    animation: kw-bub-down 0.32s ease both;
+  }
+}
+@keyframes kw-bub-down {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* 좁은 화면 — 390 기준 세로 무대 */
+@media all and (max-width: 900px) {
+  .kw-home .kw-stage {
+    width: 100%;
+    max-width: min(480px, 100%);
+    aspect-ratio: 390 / 560;
+  }
+  .kw-cloud {
+    width: 56%;
+    max-width: 224px;
+    gap: 0 6px;
+    padding: 2px;
+  }
+  .kw-word {
+    font-size: clamp(11px, calc(var(--fs) * 0.6), 21px);
+    padding: 1px 3px;
+    border-radius: 5px;
+  }
+  .kw-home .kw-node {
+    width: 56px;
+    height: 56px;
+  }
+  .kw-home .kw-ring {
+    padding: 3px;
+  }
+  .kw-home .kw-tag {
+    top: 32px;
+    b {
+      font-size: 0.72rem;
+    }
+    i {
+      font-size: 0.48rem;
+    }
+  }
+  .kw-home .kw-node-wrap[data-pos="bottom"] .kw-tag {
+    top: -42px;
+  }
+  .kw-home .kw-bubble {
+    display: none !important;
+  }
+  .kw-home.is-open .kw-node-wrap {
+    opacity: 0.28;
+  }
+  .kw-home.is-open .kw-node-wrap.has-quote {
+    opacity: 1;
+  }
+  .kw-home.has-person .kw-node-wrap:not(.is-sel) {
+    opacity: 0.4;
+  }
+}
+@media all and (max-width: 560px) {
+  .kw-home .kw-hero {
+    padding-top: 0;
+  }
+  .kw-home .kw-stage {
+    max-width: 100%;
+  }
+}
+
+/* 6차 — 매트릭스 14 × 15 (가로 스크롤) */
+.explore-home .mx-grid {
+  grid-template-columns: 176px repeat(15, 68px);
+  gap: 5px;
+  min-width: 0;
+  width: max-content;
+}
+.explore-home .mx-col {
+  min-height: 82px;
+}
+.explore-home .mx-col .mx-col-name {
+  font-size: 0.74rem;
+}
+.explore-home .mx-row {
+  padding: 6px 40px 6px 6px;
+}
+.explore-home .mx-row .mx-row-name {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.explore-home .mx-row .mx-row-role {
+  font-size: 0.62rem;
+  white-space: nowrap;
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media all and (max-width: 900px) {
+  .kw-home .kw-stage {
+    aspect-ratio: 390 / 600;
+  }
+  .kw-home .kw-node-wrap[data-pos="bottom"] .kw-tag {
+    top: 32px;
+  }
+  .explore-home .mx-grid {
+    grid-template-columns: 108px repeat(15, 58px);
+    gap: 4px;
+    min-width: 0;
+    width: max-content;
+  }
+  .explore-home .mx-row {
+    padding: 4px 22px 4px 4px;
+  }
+  .explore-home .mx-row .mx-row-role {
+    display: none;
+  }
+  .explore-home .mx-row .mx-row-name {
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+  .explore-home .mx-row .mx-row-count {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-top: 0;
   }
 }
