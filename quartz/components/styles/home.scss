@@ -5978,3 +5978,274 @@ body:has(#graph.is-full) {
     transform: translateX(-64%);
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   9차 — 사람 ↔ 키워드 양방향 필터 · 연결선 정리 · 모바일 하단 패널
+   - 얼굴 클릭 = 인물 기준(그 사람이 말한 키워드만 형광펜 강조, 하단은 그 사람 발언)
+   - 키워드 클릭 = 키워드 기준(그 키워드를 말한 얼굴만 강조, 하단은 그 키워드 발언)
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 연결선 — 지도(z-index 1) 밑 레이어, 가는 잉크 실선. 키워드 상자·얼굴 링 외곽끼리만 잇는다 */
+.kw-home .kw-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.kw-link {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-width: 1.1;
+  opacity: var(--o, 0.22);
+  animation: kw-link-in 0.34s ease both;
+}
+.kw-link-kw {
+  --o: 0.22;
+  stroke-width: 1.05;
+}
+.kw-link-person {
+  --o: 0.36;
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+}
+@keyframes kw-link-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: var(--o, 0.22);
+  }
+}
+
+/* 키워드 구름 — 모드별 강조 */
+.kw-home.is-person-mode .kw-word:not(.is-person-kw) {
+  opacity: 0.26;
+  color: var(--ink-3);
+  background-size: 0 100%;
+  text-decoration: none;
+}
+.kw-home.is-person-mode .kw-word:not(.is-person-kw):hover {
+  opacity: 0.78;
+  color: var(--ink);
+}
+.kw-home.is-person-mode .kw-word.is-person-kw {
+  opacity: 1;
+  color: var(--ink);
+  background-image: linear-gradient(to top, var(--mark) 0, var(--mark) 44%, transparent 44%);
+  background-size: 100% 100%;
+  box-shadow: none;
+}
+.kw-home.is-person-mode .kw-word.is-person-kw .kw-word-n {
+  color: var(--ink);
+  font-weight: 700;
+}
+.kw-home.is-keyword-mode .kw-word:not(.is-active-kw) {
+  opacity: 0.3;
+}
+.kw-home.is-keyword-mode .kw-word:not(.is-active-kw):hover {
+  opacity: 0.85;
+}
+
+/* 얼굴 — 키워드 기준이면 그 키워드를 말한 사람만, 인물 기준이면 선택한 사람만 선명 */
+.kw-home.is-keyword-mode .kw-node-wrap:not(.has-quote) {
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+.kw-home.is-keyword-mode .kw-node-wrap.has-quote {
+  opacity: 1;
+  filter: none;
+}
+.kw-home.is-person-mode .kw-node-wrap:not(.is-sel) {
+  opacity: 0.22;
+}
+.kw-home.is-person-mode .kw-node-wrap.is-sel {
+  opacity: 1;
+}
+
+/* 하단 패널 머리말 — 현재 기준(인물 기준 / 키워드 기준)을 분명히 */
+.kw-list {
+  scroll-margin-top: 56px;
+}
+.kwl-head {
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+.kwl-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.kwl-mode {
+  align-self: center;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1;
+  white-space: nowrap;
+}
+.kwl-role {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+.kwl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.kwl-actions .kwl-note {
+  margin-left: 0;
+}
+.kwl-head .kwl-note {
+  color: var(--ink);
+  font-weight: 500;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 1px;
+}
+.kwl-clear {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  padding: 4px 9px;
+  border-radius: 0;
+  cursor: pointer;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.kwl-clear:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* 인물 기준 패널 — 그 사람이 말한 키워드 칩 */
+.kwl-kwchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 0 4px;
+}
+.kwl-kwchip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font: inherit;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  padding: 4px 10px;
+  border-radius: 0;
+  cursor: pointer;
+}
+.kwl-kwchip i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  color: var(--ink-3);
+}
+.kwl-kwchip:hover {
+  background: var(--mark);
+}
+.kwl-quotes {
+  padding-top: 4px;
+}
+
+/* 발언별 키워드 태그 */
+.kwq-head {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kwq-head .kwq-tags {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kwq-tag {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink-2);
+  padding: 1px 6px;
+  border-radius: 0;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.kwq-tag:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* 하단 여백 — iOS 하단 툴바에 마지막 내용이 가리지 않게 */
+.home.fm-home .home-foot {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+@media all and (max-width: 900px) {
+  .kw-list {
+    scroll-margin-top: 52px;
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  .kwl-head {
+    gap: 8px 12px;
+  }
+  .kwl-title {
+    gap: 4px 8px;
+  }
+  .kwl-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kwl-head .kwl-note,
+  .kwl-clear {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .kwl-kwchip {
+    min-height: 32px;
+    align-items: center;
+  }
+  .kwq-tag {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+  }
+  .kw-link-kw {
+    --o: 0.26;
+    stroke-width: 1;
+  }
+  .kw-link-person {
+    --o: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kw-link {
+    animation: none;
+  }
+}

@@ -145,13 +145,17 @@ function initHome() {
   const latestQuote = D.today || D.quotes.find((q) => q.date === latestDate)!
   const DEFAULT_KEYWORD = ([...KEYWORDS].sort((a, b) => b.count - a.count)[0] || KEYWORDS[0] || { id: "" }).id
   // state.topic·person·query·from·to는 타임라인 필터, state.mxKeyword는 매트릭스 선택,
-  // state.keyword·open은 6차 홈의 가운데 키워드 구름과 펼침 상태다.
+  // 홈의 키워드 구름은 mode("none" | "keyword" | "person")로 현재 기준을 하나만 갖는다.
+  // - keyword: state.keyword 기준 — 그 키워드를 말한 사람만 강조, 하단은 키워드 발언
+  // - person:  state.person 기준 — 그 사람이 말한 키워드만 강조, 하단은 그 사람 발언
+  // - expandedPerson: 키워드 기준 목록에서 펼쳐 둔 사람(하단 목록 전개용)
   const state = {
     person: "",
     topic: "",
     mxKeyword: "",
     keyword: DEFAULT_KEYWORD,
-    open: false,
+    mode: "none" as "none" | "keyword" | "person",
+    expandedPerson: "",
     query: "",
     from: "",
     to: "",
@@ -220,17 +224,30 @@ function initHome() {
     state.from = ""
     state.to = ""
     state.keyword = DEFAULT_KEYWORD
-    state.open = false
-    if (p) state.person = matchPerson(decodeParam(p))
-    if (t) {
+    state.mode = "none"
+    state.expandedPerson = ""
+    if (p) {
+      const pid = matchPerson(decodeParam(p))
+      if (pid) {
+        state.person = pid
+        if (isHome) state.mode = "person"
+      }
+    }
+    // 홈의 인물 기준 URL(?p=…)이면 키워드 기준을 덮지 않는다. 키워드 기준은 ?t=….
+    // 타임라인 등 탐색 페이지에서는 p와 t(쟁점)를 함께 적용한다.
+    if (t && !(isHome && state.mode === "person")) {
       const kwHit = isHome ? matchKeyword(decodeParam(t)) : ""
       if (kwHit) {
         state.keyword = kwHit
+        state.mode = "keyword"
       } else {
         state.topic = matchTopic(decodeParam(t))
         if (isHome && state.topic) {
           const mapped = TOPIC_TO_KEYWORD[state.topic]
-          if (mapped && K[mapped]) state.keyword = mapped
+          if (mapped && K[mapped]) {
+            state.keyword = mapped
+            state.mode = "keyword"
+          }
         }
       }
     }
@@ -250,9 +267,6 @@ function initHome() {
     }
     if (q) state.query = decodeParam(q)
     if (searchInput) searchInput.value = state.query
-    if (isHome) {
-      state.open = !!t || !!state.person
-    }
   }
   function readURLState() {
     let sp: URLSearchParams | null = null
@@ -277,8 +291,8 @@ function initHome() {
   function currentQueryString(): string {
     const sp = new URLSearchParams()
     if (isHome) {
-      if (state.open && K[state.keyword]) sp.set("t", K[state.keyword].short)
-      if (state.person) sp.set("p", P[state.person].name)
+      if (state.mode === "keyword" && K[state.keyword]) sp.set("t", K[state.keyword].short)
+      if (state.mode === "person" && P[state.person]) sp.set("p", P[state.person].name)
       if (state.from && state.to) sp.set("m", state.from === state.to ? state.from : `${state.from}~${state.to}`)
       if (state.query.trim()) sp.set("q", state.query.trim())
       return sp.toString()
@@ -641,6 +655,17 @@ function initHome() {
     return D.quotes.filter((q) => q.person === pid && (q.keywords || []).includes(kid)).sort(qNewestFirst)
   }
 
+  function personQuotes(pid: string): Q[] {
+    return D.quotes.filter((q) => q.person === pid).sort(qNewestFirst)
+  }
+
+  /** 그 사람이 한 번이라도 말한 키워드 — 발언 수 많은 순 */
+  function personKeywords(pid: string): { k: K; n: number }[] {
+    return KEYWORDS.map((k) => ({ k, n: kwQuotes(pid, k.id).length }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n || b.k.count - a.k.count)
+  }
+
   const isNarrow = () => {
     try {
       return window.matchMedia("(max-width: 900px)").matches
@@ -649,73 +674,172 @@ function initHome() {
     }
   }
 
-  function positionKwLines() {
-    if (!kwLinesEl) return
-    const narrow = isNarrow()
-    kwLinesEl.querySelectorAll<SVGLineElement>(".kw-line").forEach((ln) => {
-      const w = kwNodes.find((n) => n.dataset.person === ln.dataset.person)
-      if (!w) return
-      const x = (narrow ? w.style.getPropertyValue("--mx") : w.style.getPropertyValue("--x")).replace("%", "")
-      const y = (narrow ? w.style.getPropertyValue("--my") : w.style.getPropertyValue("--y")).replace("%", "")
-      if (x) ln.setAttribute("x2", x)
-      if (y) ln.setAttribute("y2", y)
+  /* 연결선(9차) — 무대 위 실제 좌표(px)로 다시 그린다.
+     - 키워드 기준: 활성 키워드 상자 외곽 → 그 키워드를 말한 얼굴 링 외곽
+     - 인물 기준: 선택한 얼굴 링 외곽 → 그 사람이 말한 키워드 상자 외곽
+     선은 SVG(z-index 1)로 키워드·얼굴 아래에 깔고 pointer-events를 끈다.
+     글자 한가운데서 뭉치던 예전 중심점(50,50) 방사선은 쓰지 않는다. */
+  function drawKwLines() {
+    if (!kwLinesEl || !kwStage) return
+    while (kwLinesEl.firstChild) kwLinesEl.removeChild(kwLinesEl.firstChild)
+    if (state.mode === "none") return
+    const sr = kwStage.getBoundingClientRect()
+    if (!sr.width || !sr.height) return
+    kwLinesEl.setAttribute("viewBox", `0 0 ${sr.width.toFixed(1)} ${sr.height.toFixed(1)}`)
+    kwLinesEl.setAttribute("preserveAspectRatio", "xMidYMid meet")
+
+    type Box = { x: number; y: number; w: number; h: number; cx: number; cy: number }
+    const rel = (r: DOMRect): Box => ({
+      x: r.left - sr.left,
+      y: r.top - sr.top,
+      w: r.width,
+      h: r.height,
+      cx: r.left - sr.left + r.width / 2,
+      cy: r.top - sr.top + r.height / 2,
     })
+    const faceOf = (pid: string) => {
+      const wrap = kwNodes.find((n) => n.dataset.person === pid)
+      const node = wrap?.querySelector<HTMLElement>(".kw-node")
+      if (!node) return null
+      const b = rel(node.getBoundingClientRect())
+      return { cx: b.cx, cy: b.cy, r: Math.min(b.w, b.h) / 2 }
+    }
+    const wordOf = (kid: string) => {
+      const w = kwWords.find((n) => n.dataset.keyword === kid)
+      return w ? rel(w.getBoundingClientRect()) : null
+    }
+    const rectEdge = (cx: number, cy: number, hw: number, hh: number, tx: number, ty: number) => {
+      const dx = tx - cx
+      const dy = ty - cy
+      if (!dx && !dy) return { x: cx, y: cy }
+      const s = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity)
+      return { x: cx + dx * s, y: cy + dy * s }
+    }
+    const circleEdge = (cx: number, cy: number, r: number, tx: number, ty: number) => {
+      const dx = tx - cx
+      const dy = ty - cy
+      const d = Math.hypot(dx, dy) || 1
+      return { x: cx + (dx / d) * r, y: cy + (dy / d) * r }
+    }
+    const addLine = (x1: number, y1: number, x2: number, y2: number, cls: string) => {
+      const ln = svgEl("line", {
+        class: `kw-link ${cls}`,
+        x1: x1.toFixed(1),
+        y1: y1.toFixed(1),
+        x2: x2.toFixed(1),
+        y2: y2.toFixed(1),
+      })
+      kwLinesEl.appendChild(ln)
+    }
+
+    if (state.mode === "keyword") {
+      const kid = state.keyword
+      const wb = wordOf(kid)
+      if (!wb) return
+      const hw = wb.w / 2 + 4
+      const hh = wb.h / 2 + 4
+      D.persons.forEach((p) => {
+        if (kwQuotes(p.id, kid).length === 0) return
+        const f = faceOf(p.id)
+        if (!f) return
+        const a = rectEdge(wb.cx, wb.cy, hw, hh, f.cx, f.cy)
+        const b = circleEdge(f.cx, f.cy, f.r + 4, a.x, a.y)
+        addLine(a.x, a.y, b.x, b.y, "kw-link-kw")
+      })
+    } else if (state.mode === "person") {
+      const f = faceOf(state.person)
+      if (!f) return
+      personKeywords(state.person).forEach(({ k }) => {
+        const wb = wordOf(k.id)
+        if (!wb) return
+        const a = circleEdge(f.cx, f.cy, f.r + 4, wb.cx, wb.cy)
+        const b = rectEdge(wb.cx, wb.cy, wb.w / 2 + 5, wb.h / 2 + 4, f.cx, f.cy)
+        addLine(a.x, a.y, b.x, b.y, "kw-link-person")
+      })
+    }
   }
 
   function renderKwStage() {
     if (!kwHome || !kwStage) return
+    const mode = state.mode
     const kid = state.keyword
     const k = K[kid] || KEYWORDS[0]
     if (!k) return
-    kwHome.dataset.open = state.open ? "true" : "false"
-    kwHome.dataset.keyword = kid
-    kwHome.classList.toggle("is-open", state.open)
-    kwHome.classList.toggle("has-person", !!state.person)
-    if (!state.open) kwStage.classList.remove("replay")
+    kwHome.dataset.open = mode !== "none" ? "true" : "false"
+    kwHome.dataset.mode = mode
+    kwHome.dataset.keyword = mode === "keyword" ? kid : ""
+    kwHome.classList.toggle("is-open", mode !== "none")
+    kwHome.classList.toggle("has-person", mode === "person")
+    kwHome.classList.toggle("is-person-mode", mode === "person")
+    kwHome.classList.toggle("is-keyword-mode", mode === "keyword")
+
+    const selPid = mode === "person" ? state.person : ""
+    const selKws = selPid ? new Set(personKeywords(selPid).map((x) => x.k.id)) : new Set<string>()
 
     kwWords.forEach((el) => {
       const wkid = el.dataset.keyword || ""
       const wk = K[wkid]
-      const cur = wkid === kid
-      el.classList.toggle("is-current", cur)
-      el.classList.toggle("is-active-kw", cur && state.open)
-      el.setAttribute("aria-pressed", cur && state.open ? "true" : "false")
+      const isKwSel = mode === "keyword" && wkid === kid
+      const isPersonKw = mode === "person" && selKws.has(wkid)
+      el.classList.toggle("is-current", mode === "none" && wkid === kid)
+      el.classList.toggle("is-active-kw", isKwSel)
+      el.classList.toggle("is-person-kw", isPersonKw)
+      el.classList.toggle("is-dim-kw", (mode === "keyword" && !isKwSel) || (mode === "person" && !isPersonKw))
+      el.setAttribute("aria-pressed", isKwSel ? "true" : "false")
       el.setAttribute(
         "aria-label",
-        `키워드 ${wk?.short || ""} — ${cur && state.open ? "접기" : `발언 ${wk?.count || 0}개 보기`}`,
+        isKwSel
+          ? `키워드 ${wk?.short || ""} — 접기`
+          : isPersonKw && selPid
+            ? `키워드 ${wk?.short || ""} — ${P[selPid]?.name || ""} 발언 ${kwQuotes(selPid, wkid).length}개 보기`
+            : `키워드 ${wk?.short || ""} — 발언 ${wk?.count || 0}개 보기`,
       )
     })
-    positionKwLines()
 
     kwNodes.forEach((w) => {
       const pid = w.dataset.person || ""
-      const sel = pid === state.person
-      w.classList.toggle("is-sel", sel)
-      const qs = kwQuotes(pid, kid)
-      w.classList.toggle("no-quote", qs.length === 0)
-      w.classList.toggle("has-quote", qs.length > 0)
-      w.classList.toggle("is-linked", state.open && qs.length > 0)
+      const p = P[pid]
+      const isSelPerson = mode === "person" && pid === selPid
+      const spoke = mode === "keyword" && kwQuotes(pid, kid).length > 0
+      w.classList.toggle("is-sel", isSelPerson)
+      w.classList.toggle("has-quote", spoke)
+      w.classList.toggle("no-quote", mode === "keyword" && !spoke)
+      w.classList.toggle("is-linked", spoke)
+      w.classList.toggle("is-dim-node", (mode === "keyword" && !spoke) || (mode === "person" && !isSelPerson))
       const btn = w.querySelector(".kw-node")
       if (btn) {
-        btn.setAttribute("aria-pressed", sel ? "true" : "false")
-        btn.setAttribute(
-          "aria-label",
-          `${P[pid]?.name || ""} ${P[pid]?.role || ""} — ${k.short} 발언 ${qs.length}개 보기`,
-        )
+        btn.setAttribute("aria-pressed", isSelPerson ? "true" : "false")
+        let aria = `${p?.name || ""} ${p?.role || ""} — 이 사람 발언 보기`
+        if (isSelPerson) aria = `${p?.name || ""} — 선택 해제`
+        else if (mode === "keyword") aria = `${p?.name || ""} ${p?.role || ""} — ${k.short} 발언 ${kwQuotes(pid, kid).length}개 보기`
+        btn.setAttribute("aria-label", aria)
       }
       const bub = w.querySelector(".kw-bubble") as HTMLElement | null
       if (bub) {
-        if (state.open && qs.length) {
+        if (mode === "keyword" && spoke) {
+          const qs = kwQuotes(pid, kid)
           const q = qs[0]
           const more = qs.length > 1 ? `<em>+${qs.length - 1}</em>` : ""
           bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}${more}</time><p>${esc(q.lines[0])}</p>`
           bub.classList.add("show")
+        } else if (isSelPerson) {
+          const qs = personQuotes(pid)
+          if (qs.length) {
+            const q = qs[0]
+            const more = qs.length > 1 ? `<em>+${qs.length - 1}</em>` : ""
+            bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}${more}</time><p>${esc(q.lines[0])}</p>`
+            bub.classList.add("show")
+          } else {
+            bub.classList.remove("show")
+            bub.innerHTML = ""
+          }
         } else {
           bub.classList.remove("show")
           bub.innerHTML = ""
         }
       }
     })
+    drawKwLines()
   }
 
   function kwQuoteBlock(q: Q): string {
@@ -727,14 +851,76 @@ function initHome() {
     </article>`
   }
 
+  function kwTagButtons(q: Q): string {
+    return (q.keywords || [])
+      .map((kid) =>
+        K[kid]
+          ? `<button type="button" class="kwq-tag" data-jump-kw="${kid}" title="${esc(K[kid].short)} 키워드로 보기">${esc(K[kid].short)}</button>`
+          : "",
+      )
+      .join("")
+  }
+
+  function kwPersonQuoteBlock(q: Q): string {
+    return `<article class="kwq kwq-person" data-id="${q.id}" data-person="${q.person}">
+      <div class="kwq-head">
+        <time datetime="${q.date}">${dotDate(q.date)}</time>
+        <span class="kwq-outlet">${esc(q.outlet)}</span>
+        <span class="kwq-tags">${kwTagButtons(q)}</span>
+      </div>
+      <blockquote class="kwq-quote">${kwPreviewLines(q.lines)}</blockquote>
+      <p class="kwq-ctx">${esc(q.context)}</p>
+      <div class="kwq-foot"><a href="${esc(q.url)}" target="_blank" rel="noopener">기사 <span aria-hidden="true">↗</span></a><a href="${noteHref(q.slug)}">발언 노트 →</a></div>
+    </article>`
+  }
+
   function renderKwList() {
     if (!kwListEl) return
-    if (!state.open) {
+    if (state.mode === "none") {
       kwListEl.hidden = true
       kwListEl.innerHTML = ""
       kwListEl.classList.remove("is-open")
+      kwListEl.dataset.mode = ""
+      kwListEl.dataset.person = ""
       return
     }
+
+    // 인물 기준 — 그 사람이 말한 키워드 칩과 그 사람 발언만
+    if (state.mode === "person") {
+      const p = P[state.person]
+      if (!p) return
+      const qs = personQuotes(p.id)
+      const kws = personKeywords(p.id)
+      kwListEl.innerHTML = `
+        <div class="kwl-head kwl-head-person" data-mode="person">
+          <div class="kwl-title">
+            <span class="kwl-mode">인물 기준</span>
+            <h2>${esc(p.name)}</h2>
+            <span class="kwl-role">${esc(shortRoleText(p))}</span>
+            <span class="kwl-meta">발언 ${qs.length}개 · 키워드 ${kws.length}개</span>
+          </div>
+          <div class="kwl-actions">
+            <a class="kwl-note" href="${noteHref(p.slug)}">${esc(p.name)} 전체 기록 →</a>
+            <button type="button" class="kwl-clear" data-clear="1">선택 해제 ×</button>
+          </div>
+        </div>
+        <div class="kwl-kwchips" aria-label="${esc(p.name)}가 발언한 키워드">
+          ${kws
+            .map(
+              ({ k: pk, n }) =>
+                `<button type="button" class="kwl-kwchip" data-jump-kw="${pk.id}" title="${esc(pk.short)} 키워드로 보기"><span>${esc(pk.short)}</span><i>${n}</i></button>`,
+            )
+            .join("")}
+        </div>
+        <div class="kwl-quotes" data-person="${p.id}">${qs.map(kwPersonQuoteBlock).join("")}</div>`
+      kwListEl.hidden = false
+      kwListEl.classList.add("is-open")
+      kwListEl.dataset.mode = "person"
+      kwListEl.dataset.person = p.id
+      return
+    }
+
+    // 키워드 기준 — 그 키워드를 말한 사람별 발언
     const kid = state.keyword
     const k = K[kid] || KEYWORDS[0]
     if (!k) return
@@ -744,7 +930,7 @@ function initHome() {
         const qs = kwQuotes(p.id, kid)
         if (!qs.length) return ""
         const latestQ = qs[0]
-        const expanded = state.person === p.id
+        const expanded = state.expandedPerson === p.id
         return `<article class="kwp party-${p.partyClass}${expanded ? " is-open" : ""}" data-person="${p.id}" id="kwp-${p.id}">
           <button type="button" class="kwp-head" data-person="${p.id}" aria-expanded="${expanded ? "true" : "false"}">
             <span class="kwp-face"><img src="${p.face}" width="96" height="96" alt="" /></span>
@@ -771,14 +957,22 @@ function initHome() {
       })
       .join("")
     kwListEl.innerHTML = `
-      <div class="kwl-head">
-        <h2>${esc(k.short)}</h2>
-        <span class="kwl-meta">발언 ${k.count}개 · ${speakers}명</span>
-        <a class="kwl-note" href="${noteHref(k.slug)}">키워드 노트 →</a>
+      <div class="kwl-head kwl-head-keyword" data-mode="keyword">
+        <div class="kwl-title">
+          <span class="kwl-mode">키워드 기준</span>
+          <h2>${esc(k.short)}</h2>
+          <span class="kwl-meta">발언 ${k.count}개 · ${speakers}명</span>
+        </div>
+        <div class="kwl-actions">
+          <a class="kwl-note" href="${noteHref(k.slug)}">키워드 노트 →</a>
+          <button type="button" class="kwl-clear" data-clear="1">선택 해제 ×</button>
+        </div>
       </div>
       <div class="kwl-people">${blocks}</div>`
     kwListEl.hidden = false
     kwListEl.classList.add("is-open")
+    kwListEl.dataset.mode = "keyword"
+    kwListEl.dataset.person = ""
   }
 
   function renderSearchResults() {
@@ -829,25 +1023,58 @@ function initHome() {
     renderSearchResults()
   }
 
-  function selectKwPerson(pid: string) {
-    if (!pid) return
-    if (!state.open) state.open = true
-    state.person = state.person === pid ? "" : pid
+  /** 선택 해제 — 기본 상태(구름·얼굴만)로 돌아간다. */
+  function closeKwSelection() {
+    state.mode = "none"
+    state.person = ""
+    state.expandedPerson = ""
     applyAll()
-    if (state.person) {
-      const targetId = state.person
-      window.setTimeout(() => {
-        document.getElementById(`kwp-${targetId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" })
-      }, 40)
-    }
   }
 
-  function replayLines() {
-    if (kwStage && state.open) {
-      kwStage.classList.remove("replay")
-      void kwStage.offsetWidth
-      kwStage.classList.add("replay")
+  /** 키워드 기준으로 전환. 같은 키워드를 다시 누르면 해제(toggle), 다른 기준에서 오면 그대로 전환. */
+  function openKeywordMode(kid: string, opts?: { toggle?: boolean; scroll?: boolean }) {
+    if (!kid || !K[kid]) return
+    if (opts?.toggle !== false && state.mode === "keyword" && state.keyword === kid) {
+      closeKwSelection()
+      return
     }
+    state.mode = "keyword"
+    state.keyword = kid
+    state.person = ""
+    state.expandedPerson = ""
+    applyAll()
+    if (opts?.scroll) scrollToListOnNarrow()
+  }
+
+  /** 인물 기준으로 전환. 선택된 사람을 다시 누르면 해제(toggle). */
+  function openPersonMode(pid: string, opts?: { toggle?: boolean; scroll?: boolean }) {
+    if (!pid || !P[pid]) return
+    if (opts?.toggle !== false && state.mode === "person" && state.person === pid) {
+      closeKwSelection()
+      return
+    }
+    state.mode = "person"
+    state.person = pid
+    state.expandedPerson = ""
+    applyAll()
+    if (opts?.scroll) scrollToListOnNarrow()
+  }
+
+  /** 모바일에서 선택 직후 하단 패널 머리말이 화면에 들어오게 부드럽게 스크롤.
+   *  무대 전체를 지우지 않고, iOS 하단 툴바에 가리던 머리말만 보이는 만큼만 내린다
+   *  (키워드 강조·얼굴이 있는 무대가 한 화면에 함께 남도록). */
+  function scrollToListOnNarrow() {
+    if (!kwListEl || !isNarrow()) return
+    window.setTimeout(() => {
+      if (state.mode === "none") return
+      const header = (kwListEl.querySelector(".kwl-head") as HTMLElement | null) || kwListEl
+      const rect = header.getBoundingClientRect()
+      const viewH = window.visualViewport?.height ?? window.innerHeight
+      // 하단 툴바·safe area(약 96px) 위로 머리말 첫 110px가 들어오는 만큼만 스크롤
+      const comfortBottom = viewH - 96
+      const delta = rect.top + 110 - comfortBottom
+      if (delta > 0) window.scrollBy({ top: delta, behavior: "smooth" })
+    }, 70)
   }
 
   on(kwCloud, "click", (e: MouseEvent) => {
@@ -856,17 +1083,7 @@ function initHome() {
     if (!btn) return
     const kid = btn.dataset.keyword || ""
     if (!kid) return
-    if (kid === state.keyword && state.open) {
-      state.open = false
-      state.person = ""
-      applyAll()
-      return
-    }
-    state.keyword = kid
-    state.person = ""
-    state.open = true
-    applyAll()
-    replayLines()
+    openKeywordMode(kid, { toggle: true, scroll: true })
   })
 
   on(kwStage, "click", (e: MouseEvent) => {
@@ -876,34 +1093,50 @@ function initHome() {
     if (target.closest(".kw-word, .kw-cloud")) return
     const node = target.closest(".kw-node") as HTMLElement | null
     if (node) {
-      selectKwPerson(node.dataset.person || "")
+      openPersonMode(node.dataset.person || "", { toggle: true, scroll: true })
       return
     }
     const bub = target.closest(".kw-bubble") as HTMLElement | null
     if (bub) {
-      selectKwPerson(bub.dataset.bubble || "")
+      const pid = bub.dataset.bubble || ""
+      if (state.mode === "person" && state.person === pid) {
+        scrollToListOnNarrow()
+        return
+      }
+      openPersonMode(pid, { toggle: false, scroll: true })
       return
     }
-    // 빈 곳을 누르면 접힌다
-    if (state.open) {
-      state.open = false
-      state.person = ""
-      applyAll()
-    }
+    // 빈 곳을 누르면 선택을 풀고 기본 상태로
+    if (state.mode !== "none") closeKwSelection()
   })
 
   on(kwListEl, "click", (e: MouseEvent) => {
     const target = e.target as HTMLElement
     if (target.closest("a")) return
+    if (target.closest(".kwl-clear")) {
+      e.stopPropagation()
+      closeKwSelection()
+      return
+    }
+    // 인물 기준 패널의 키워드 칩·발언 태그 → 키워드 기준으로 전환
+    const jump = target.closest("[data-jump-kw]") as HTMLElement | null
+    if (jump) {
+      e.stopPropagation()
+      openKeywordMode(jump.dataset.jumpKw || "", { toggle: false, scroll: false })
+      return
+    }
+    // 키워드 기준 목록에서 사람을 펼치고 접기
     const head = target.closest(".kwp-head") as HTMLElement | null
     if (head) {
       e.stopPropagation()
-      selectKwPerson(head.dataset.person || "")
+      const pid = head.dataset.person || ""
+      state.expandedPerson = state.expandedPerson === pid ? "" : pid
+      renderKwList()
     }
   })
 
   const onDocOutside = (e: MouseEvent) => {
-    if (!isHome || !state.open) return
+    if (!isHome || state.mode === "none") return
     const target = e.target as Element | null
     if (!target) return
     if (
@@ -912,16 +1145,20 @@ function initHome() {
       )
     )
       return
-    state.open = false
-    state.person = ""
-    applyAll()
+    closeKwSelection()
   }
   document.addEventListener("click", onDocOutside)
   window.addCleanup(() => document.removeEventListener("click", onDocOutside))
 
-  const onKwResize = () => positionKwLines()
+  const onKwResize = () => drawKwLines()
   window.addEventListener("resize", onKwResize)
   window.addCleanup(() => window.removeEventListener("resize", onKwResize))
+  // 웹폰트가 늦게 준비되면 키워드 상자 크기가 변한다 — 준비 후 선을 다시 그린다.
+  try {
+    if (document.fonts?.ready) document.fonts.ready.then(() => drawKwLines())
+  } catch {
+    /* 무시 */
+  }
 
   function applyAll() {
     renderKeywordHome()
@@ -1191,10 +1428,8 @@ function initHome() {
       searchInput?.select()
     }
     if (e.key === "Escape") {
-      if (isHome && state.open && !isTyping(e.target)) {
-        state.open = false
-        state.person = ""
-        applyAll()
+      if (isHome && state.mode !== "none" && !isTyping(e.target)) {
+        closeKwSelection()
       }
       closeGraphFull()
     }

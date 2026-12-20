@@ -63,26 +63,14 @@ const Home: QuartzComponent = () => {
     `--x:${POS_D[p.id].x}%;--y:${POS_D[p.id].y}%;--mx:${POS_M[p.id].x}%;--my:${POS_M[p.id].y}%`
 
   return (
-    <div class="home fm-home kw-home" id="kw-home" data-keyword={defaultKw?.id ?? ""} data-open="false">
+    <div class="home fm-home kw-home" id="kw-home" data-keyword={defaultKw?.id ?? ""} data-open="false" data-mode="none">
       <HomeTop active="home" />
 
       {/* ── 첫 화면: 가운데 키워드 구름 + 둘레에 얼굴 14 ─────────────── */}
       <section class="kw-hero" id="kw-hero" aria-label="키워드로 발언 찾기">
         <div class="kw-stage" id="kw-stage">
-          <svg class="kw-lines" id="kw-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {persons.map((p, i) => (
-              <line
-                class={`kw-line party-${p.partyClass}`}
-                data-person={p.id}
-                style={`--i:${i}`}
-                x1="50"
-                y1="50"
-                x2={POS_D[p.id].x}
-                y2={POS_D[p.id].y}
-                pathLength="1"
-              />
-            ))}
-          </svg>
+          {/* 연결선은 home.inline.ts가 상태(인물 기준·키워드 기준)에 맞춰 그린다. */}
+          <svg class="kw-lines" id="kw-lines" aria-hidden="true"></svg>
 
           <div class="kw-cloud" id="kw-cloud" role="group" aria-label="키워드 구름">
             {keywords.map((k: Keyword) => (
@@ -124,7 +112,7 @@ const Home: QuartzComponent = () => {
                 class={`kw-node party-${p.partyClass}`}
                 data-person={p.id}
                 aria-pressed="false"
-                aria-label={`${p.name} ${p.role} — 키워드별 발언 보기`}
+                aria-label={`${p.name} ${p.role} — 이 사람 발언 보기`}
               >
                 <span class="kw-ring">
                   <img
