@@ -49,6 +49,140 @@ TOPIC_COLS = {
 # 홈(탐색 화면)이 빌드 시점에 읽는 데이터 파일. build()가 매번 새로 쓴다.
 HOME_DATA_PATH = os.path.join(REPO, "quartz", "components", "home-data.json")
 
+# 4차 얼굴 맵 — 인물별 당(색 테두리용)과 얼굴 사진. 사진은 Wikimedia Commons의 자유 라이선스
+# 파일을 받아 400×400 얼굴 크롭 JPEG(120KB 이하)로 저장한 것(quartz/static/faces/<id>.jpg).
+# 원희 님이 명시한 시각 요소(당 색)로만 쓰고 평가·점수에는 쓰지 않는다.
+PERSON_PARTY = {
+    "kim": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "hanb": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "jeongcr": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "jang": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "jeong": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "hanhd": {"party": "무소속", "short": "무소속", "color": "#3B372E", "cls": "ind"},
+}
+
+PERSON_PHOTOS = {
+    "kim": {
+        "file": "Kim Min-seok in April 2026.jpg",
+        "author": "Saeima",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Kim_Min-seok_in_April_2026.jpg",
+        "date": "2026-04-27",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "hanb": {
+        "file": "Han Byung-do's Portrait (2026.5).jpg",
+        "author": "델리민주 [더불어민주당]",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Han_Byung-do%27s_Portrait_(2026.5).jpg",
+        "date": "2026-05-19",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "jang": {
+        "file": "Jang Dong-hyeok's Portrait (2026.5).png",
+        "author": "국민의힘TV",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Jang_Dong-hyeok%27s_Portrait_(2026.5).png",
+        "date": "2026-05",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "jeong": {
+        "file": "Jeong Jeom-sig 20240516.jpg",
+        "author": "제주특별자치도청",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Jeong_Jeom-sig_20240516.jpg",
+        "date": "2024-05-16",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "jeongcr": {
+        "file": "Jung Chung-rae's Portrait (2026.6).png",
+        "author": "델리민주 [더불어민주당]",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Jung_Chung-rae%27s_Portrait_(2026.6).png",
+        "date": "2026-06-04",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "hanhd": {
+        "file": "Han dong hoon 2026.png",
+        "author": "엠바고",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Han_dong_hoon_2026.png",
+        "date": "2026-06-04",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+}
+
+# 선 위 쟁점 라벨에 쓰는 짧은 이름
+MAP_LINE_TOPIC_LABEL = {
+    "judicial": "사법개혁",
+    "election": "선거제도",
+    "realestate": "부동산",
+    "ai": "AI·반도체",
+    "fiscal": "추경",
+    "prosecution": "검찰개혁",
+}
+
+
+def build_map_edges(persons: list[dict], quotes: list[dict], topics: list[dict]) -> list[dict]:
+    """얼굴 맵의 연결선 — 데이터에서만 계산한다.
+
+    - party: 같은 당(가는 실선)
+    - clash: 여야 인물이 같은 날 같은 쟁점에 대해 한 발언이 3회 이상(굵은 실선)
+    - cross: 그 밖의 여야 인물이 같은 날 같은 쟁점에 대해 한 발언 1~2회(점선)
+    각 선에는 쟁점별 횟수를 붙이고, 라벨은 상위 두 쟁점 + 나머지 수로 줄인다.
+    """
+    import itertools
+    from collections import Counter
+
+    topic_order = {t["id"]: i for i, t in enumerate(topics)}
+    pids = [p["id"] for p in persons]
+    st = {
+        pid: {(q["date"], q["topic"]) for q in quotes if q["person"] == pid}
+        for pid in pids
+    }
+    edges: list[dict] = []
+    for a, b in itertools.combinations(pids, 2):
+        cnt = Counter(t for dt, t in (st[a] & st[b]))
+        total = sum(cnt.values())
+        same_party = PERSON_PARTY[a]["party"] == PERSON_PARTY[b]["party"]
+        if same_party:
+            kind = "party"
+            tids = [t["id"] for t in topics]
+            label = PERSON_PARTY[a]["short"]
+        else:
+            if total == 0:
+                continue
+            kind = "clash" if total >= 3 else "cross"
+            ordered = sorted(cnt.items(), key=lambda kv: (-kv[1], topic_order[kv[0]]))
+            tids = [tid for tid, _ in ordered]
+            names = [MAP_LINE_TOPIC_LABEL[tid] for tid, _ in ordered]
+            if len(names) <= 2:
+                label = " · ".join(names)
+            else:
+                label = " · ".join(names[:2]) + f" +{len(names) - 2}"
+        edges.append(
+            {
+                "id": f"{a}-{b}",
+                "a": a,
+                "b": b,
+                "kind": kind,
+                "count": total,
+                "topics": tids,
+                "label": label,
+                "primary": tids[0] if kind != "party" else "",
+            }
+        )
+    # 굵은 선 → 점선 → 같은 당 순으로 그려 겹치는 선이 뒤로 가게
+    rank = {"party": 0, "cross": 1, "clash": 2}
+    edges.sort(key=lambda e: (rank[e["kind"]], -e["count"], e["id"]))
+    return edges
+
 
 def slug_of(sub: str, file_base: str) -> str:
     """Quartz slugify와 같은 규칙(공백만 '-'로)으로 노트의 URL slug를 만든다."""
@@ -376,6 +510,12 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             if q["topic"] not in ptids:
                 ptids.append(q["topic"])
         pcids = [c["id"] for c in comparisons if c["person"] == pid]
+        ph = PERSON_PHOTOS.get(pid)
+        photo_line = (
+            f"사진: {md_escape(ph['author'])} · {ph['license']} · [Wikimedia Commons]({ph['page']}) · {ph['edit']}"
+            if ph
+            else None
+        )
         out = [
             "---",
             f"title: {yaml_str(p['name'])}",
@@ -390,6 +530,10 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
             "",
             f"**{p['role']}** · {p['note']} · 발언 {len(pqs)}개",
             "",
+        ]
+        if photo_line:
+            out += [photo_line, ""]
+        out += [
             "## 쟁점",
             "",
         ]
@@ -655,6 +799,12 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
                 "note": p["note"],
                 "count": person_count[p["id"]],
                 "slug": slug_of("인물", os.path.splitext(person_file[p["id"]])[0]),
+                "party": PERSON_PARTY[p["id"]]["party"],
+                "partyShort": PERSON_PARTY[p["id"]]["short"],
+                "partyColor": PERSON_PARTY[p["id"]]["color"],
+                "partyClass": PERSON_PARTY[p["id"]]["cls"],
+                "face": f"/static/faces/{p['id']}.jpg",
+                "photo": PERSON_PHOTOS[p["id"]],
             }
             for p in persons
         ],
@@ -673,6 +823,19 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
         "quotes": [q_entry(q) for q in quotes],
         # 오늘의 한 문장 — 날짜 최신, 같은 날이면 id 큰 발언. OG 이미지·홈 히어로가 같은 값을 쓴다.
         "today": q_entry(max(quotes, key=lambda q: (q["date"], q["id"]))),
+        "map": {
+            "edges": build_map_edges(persons, quotes, topics),
+            "lineTopicLabel": MAP_LINE_TOPIC_LABEL,
+            "photoCredits": [
+                {
+                    "id": pid,
+                    "name": P[pid]["name"],
+                    **PERSON_PHOTOS[pid],
+                    "face": f"/static/faces/{pid}.jpg",
+                }
+                for pid in [p["id"] for p in persons]
+            ],
+        },
         "comparisons": [
             {
                 "id": c["id"],

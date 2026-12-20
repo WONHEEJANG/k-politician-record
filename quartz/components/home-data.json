@@ -17,7 +17,21 @@
    "role": "더불어민주당 대표",
    "note": "2026-08-17 대표 취임 (전 국무총리)",
    "count": 18,
-   "slug": "인물/김민석"
+   "slug": "인물/김민석",
+   "party": "더불어민주당",
+   "partyShort": "민주당",
+   "partyColor": "#004EA2",
+   "partyClass": "dp",
+   "face": "/static/faces/kim.jpg",
+   "photo": {
+    "file": "Kim Min-seok in April 2026.jpg",
+    "author": "Saeima",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kim_Min-seok_in_April_2026.jpg",
+    "date": "2026-04-27",
+    "edit": "얼굴 크롭·400×400 축소"
+   }
   },
   {
    "id": "jang",
@@ -25,7 +39,21 @@
    "role": "국민의힘 대표",
    "note": "2025-08-26 대표 취임",
    "count": 18,
-   "slug": "인물/장동혁"
+   "slug": "인물/장동혁",
+   "party": "국민의힘",
+   "partyShort": "국민의힘",
+   "partyColor": "#E61E2B",
+   "partyClass": "ppp",
+   "face": "/static/faces/jang.jpg",
+   "photo": {
+    "file": "Jang Dong-hyeok's Portrait (2026.5).png",
+    "author": "국민의힘TV",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Jang_Dong-hyeok%27s_Portrait_(2026.5).png",
+    "date": "2026-05",
+    "edit": "얼굴 크롭·400×400 축소"
+   }
   },
   {
    "id": "hanb",
@@ -33,7 +61,21 @@
    "role": "더불어민주당 원내대표",
    "note": "2026-05-06 원내대표 취임",
    "count": 18,
-   "slug": "인물/한병도"
+   "slug": "인물/한병도",
+   "party": "더불어민주당",
+   "partyShort": "민주당",
+   "partyColor": "#004EA2",
+   "partyClass": "dp",
+   "face": "/static/faces/hanb.jpg",
+   "photo": {
+    "file": "Han Byung-do's Portrait (2026.5).jpg",
+    "author": "델리민주 [더불어민주당]",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Han_Byung-do%27s_Portrait_(2026.5).jpg",
+    "date": "2026-05-19",
+    "edit": "얼굴 크롭·400×400 축소"
+   }
   },
   {
    "id": "jeong",
@@ -41,7 +83,21 @@
    "role": "국민의힘 원내대표",
    "note": "2026-06-10 원내대표 취임",
    "count": 18,
-   "slug": "인물/정점식"
+   "slug": "인물/정점식",
+   "party": "국민의힘",
+   "partyShort": "국민의힘",
+   "partyColor": "#E61E2B",
+   "partyClass": "ppp",
+   "face": "/static/faces/jeong.jpg",
+   "photo": {
+    "file": "Jeong Jeom-sig 20240516.jpg",
+    "author": "제주특별자치도청",
+    "license": "KOGL 제1유형(출처 표시)",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+    "page": "https://commons.wikimedia.org/wiki/File:Jeong_Jeom-sig_20240516.jpg",
+    "date": "2024-05-16",
+    "edit": "얼굴 크롭·400×400 축소"
+   }
   },
   {
    "id": "jeongcr",
@@ -49,7 +105,21 @@
    "role": "더불어민주당 전 대표",
    "note": "전직 대표",
    "count": 18,
-   "slug": "인물/정청래"
+   "slug": "인물/정청래",
+   "party": "더불어민주당",
+   "partyShort": "민주당",
+   "partyColor": "#004EA2",
+   "partyClass": "dp",
+   "face": "/static/faces/jeongcr.jpg",
+   "photo": {
+    "file": "Jung Chung-rae's Portrait (2026.6).png",
+    "author": "델리민주 [더불어민주당]",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Jung_Chung-rae%27s_Portrait_(2026.6).png",
+    "date": "2026-06-04",
+    "edit": "얼굴 크롭·400×400 축소"
+   }
   },
   {
    "id": "hanhd",
@@ -57,7 +127,21 @@
    "role": "무소속 의원 (전 국민의힘 대표)",
    "note": "2026-06 부산 북구갑 보궐선거 당선",
    "count": 18,
-   "slug": "인물/한동훈"
+   "slug": "인물/한동훈",
+   "party": "무소속",
+   "partyShort": "무소속",
+   "partyColor": "#3B372E",
+   "partyClass": "ind",
+   "face": "/static/faces/hanhd.jpg",
+   "photo": {
+    "file": "Han dong hoon 2026.png",
+    "author": "엠바고",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Han_dong_hoon_2026.png",
+    "date": "2026-06-04",
+    "edit": "얼굴 크롭·400×400 축소"
+   }
   }
  ],
  "topics": [
@@ -1910,6 +1994,291 @@
   "sourceDate": "2026-12-20",
   "title": "초과세수로 국민 소득 늘려야",
   "slug": "발언/2026-12-20-김민석-초과세수로-국민-소득-늘려야"
+ },
+ "map": {
+  "edges": [
+   {
+    "id": "kim-hanb",
+    "a": "kim",
+    "b": "hanb",
+    "kind": "party",
+    "count": 7,
+    "topics": [
+     "judicial",
+     "election",
+     "realestate",
+     "ai",
+     "fiscal",
+     "prosecution"
+    ],
+    "label": "민주당",
+    "primary": ""
+   },
+   {
+    "id": "jang-jeong",
+    "a": "jang",
+    "b": "jeong",
+    "kind": "party",
+    "count": 3,
+    "topics": [
+     "judicial",
+     "election",
+     "realestate",
+     "ai",
+     "fiscal",
+     "prosecution"
+    ],
+    "label": "국민의힘",
+    "primary": ""
+   },
+   {
+    "id": "kim-jeongcr",
+    "a": "kim",
+    "b": "jeongcr",
+    "kind": "party",
+    "count": 2,
+    "topics": [
+     "judicial",
+     "election",
+     "realestate",
+     "ai",
+     "fiscal",
+     "prosecution"
+    ],
+    "label": "민주당",
+    "primary": ""
+   },
+   {
+    "id": "hanb-jeongcr",
+    "a": "hanb",
+    "b": "jeongcr",
+    "kind": "party",
+    "count": 0,
+    "topics": [
+     "judicial",
+     "election",
+     "realestate",
+     "ai",
+     "fiscal",
+     "prosecution"
+    ],
+    "label": "민주당",
+    "primary": ""
+   },
+   {
+    "id": "kim-hanhd",
+    "a": "kim",
+    "b": "hanhd",
+    "kind": "cross",
+    "count": 2,
+    "topics": [
+     "judicial",
+     "election"
+    ],
+    "label": "사법개혁 · 선거제도",
+    "primary": "judicial"
+   },
+   {
+    "id": "hanb-hanhd",
+    "a": "hanb",
+    "b": "hanhd",
+    "kind": "cross",
+    "count": 1,
+    "topics": [
+     "judicial"
+    ],
+    "label": "사법개혁",
+    "primary": "judicial"
+   },
+   {
+    "id": "jang-hanhd",
+    "a": "jang",
+    "b": "hanhd",
+    "kind": "cross",
+    "count": 1,
+    "topics": [
+     "ai"
+    ],
+    "label": "AI·반도체",
+    "primary": "ai"
+   },
+   {
+    "id": "jeong-hanhd",
+    "a": "jeong",
+    "b": "hanhd",
+    "kind": "cross",
+    "count": 1,
+    "topics": [
+     "prosecution"
+    ],
+    "label": "검찰개혁",
+    "primary": "prosecution"
+   },
+   {
+    "id": "jeong-jeongcr",
+    "a": "jeong",
+    "b": "jeongcr",
+    "kind": "cross",
+    "count": 1,
+    "topics": [
+     "realestate"
+    ],
+    "label": "부동산",
+    "primary": "realestate"
+   },
+   {
+    "id": "jeongcr-hanhd",
+    "a": "jeongcr",
+    "b": "hanhd",
+    "kind": "cross",
+    "count": 1,
+    "topics": [
+     "election"
+    ],
+    "label": "선거제도",
+    "primary": "election"
+   },
+   {
+    "id": "hanb-jeong",
+    "a": "hanb",
+    "b": "jeong",
+    "kind": "clash",
+    "count": 5,
+    "topics": [
+     "fiscal",
+     "judicial",
+     "ai",
+     "prosecution"
+    ],
+    "label": "추경 · 사법개혁 +2",
+    "primary": "fiscal"
+   },
+   {
+    "id": "kim-jeong",
+    "a": "kim",
+    "b": "jeong",
+    "kind": "clash",
+    "count": 5,
+    "topics": [
+     "fiscal",
+     "judicial",
+     "ai",
+     "prosecution"
+    ],
+    "label": "추경 · 사법개혁 +2",
+    "primary": "fiscal"
+   },
+   {
+    "id": "jang-hanb",
+    "a": "jang",
+    "b": "hanb",
+    "kind": "clash",
+    "count": 3,
+    "topics": [
+     "judicial",
+     "realestate",
+     "fiscal"
+    ],
+    "label": "사법개혁 · 부동산 +1",
+    "primary": "judicial"
+   },
+   {
+    "id": "kim-jang",
+    "a": "kim",
+    "b": "jang",
+    "kind": "clash",
+    "count": 3,
+    "topics": [
+     "judicial",
+     "realestate",
+     "fiscal"
+    ],
+    "label": "사법개혁 · 부동산 +1",
+    "primary": "judicial"
+   }
+  ],
+  "lineTopicLabel": {
+   "judicial": "사법개혁",
+   "election": "선거제도",
+   "realestate": "부동산",
+   "ai": "AI·반도체",
+   "fiscal": "추경",
+   "prosecution": "검찰개혁"
+  },
+  "photoCredits": [
+   {
+    "id": "kim",
+    "name": "김민석",
+    "file": "Kim Min-seok in April 2026.jpg",
+    "author": "Saeima",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kim_Min-seok_in_April_2026.jpg",
+    "date": "2026-04-27",
+    "edit": "얼굴 크롭·400×400 축소",
+    "face": "/static/faces/kim.jpg"
+   },
+   {
+    "id": "jang",
+    "name": "장동혁",
+    "file": "Jang Dong-hyeok's Portrait (2026.5).png",
+    "author": "국민의힘TV",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Jang_Dong-hyeok%27s_Portrait_(2026.5).png",
+    "date": "2026-05",
+    "edit": "얼굴 크롭·400×400 축소",
+    "face": "/static/faces/jang.jpg"
+   },
+   {
+    "id": "hanb",
+    "name": "한병도",
+    "file": "Han Byung-do's Portrait (2026.5).jpg",
+    "author": "델리민주 [더불어민주당]",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Han_Byung-do%27s_Portrait_(2026.5).jpg",
+    "date": "2026-05-19",
+    "edit": "얼굴 크롭·400×400 축소",
+    "face": "/static/faces/hanb.jpg"
+   },
+   {
+    "id": "jeong",
+    "name": "정점식",
+    "file": "Jeong Jeom-sig 20240516.jpg",
+    "author": "제주특별자치도청",
+    "license": "KOGL 제1유형(출처 표시)",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+    "page": "https://commons.wikimedia.org/wiki/File:Jeong_Jeom-sig_20240516.jpg",
+    "date": "2024-05-16",
+    "edit": "얼굴 크롭·400×400 축소",
+    "face": "/static/faces/jeong.jpg"
+   },
+   {
+    "id": "jeongcr",
+    "name": "정청래",
+    "file": "Jung Chung-rae's Portrait (2026.6).png",
+    "author": "델리민주 [더불어민주당]",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Jung_Chung-rae%27s_Portrait_(2026.6).png",
+    "date": "2026-06-04",
+    "edit": "얼굴 크롭·400×400 축소",
+    "face": "/static/faces/jeongcr.jpg"
+   },
+   {
+    "id": "hanhd",
+    "name": "한동훈",
+    "file": "Han dong hoon 2026.png",
+    "author": "엠바고",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Han_dong_hoon_2026.png",
+    "date": "2026-06-04",
+    "edit": "얼굴 크롭·400×400 축소",
+    "face": "/static/faces/hanhd.jpg"
+   }
+  ]
  },
  "comparisons": [
   {

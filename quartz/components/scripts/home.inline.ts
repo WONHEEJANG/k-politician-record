@@ -22,7 +22,28 @@ type Q = {
   title: string
   slug: string
 }
-type P = { id: string; name: string; role: string; note: string; count: number; slug: string }
+type P = {
+  id: string
+  name: string
+  role: string
+  note: string
+  count: number
+  slug: string
+  party: string
+  partyShort: string
+  partyColor: string
+  partyClass: string
+  face: string
+  photo: {
+    file: string
+    author: string
+    license: string
+    licenseUrl: string
+    page: string
+    date: string
+    edit: string
+  }
+}
 type T = { id: string; name: string; short: string; col: string; desc: string; count: number; slug: string }
 type C = {
   id: string
@@ -32,6 +53,16 @@ type C = {
   later: Q
   gapDays: number
   slug: string
+}
+type MapEdge = {
+  id: string
+  a: string
+  b: string
+  kind: "party" | "clash" | "cross"
+  count: number
+  topics: string[]
+  label: string
+  primary: string
 }
 type HomeData = {
   updated: string
@@ -43,6 +74,11 @@ type HomeData = {
   topics: T[]
   quotes: Q[]
   today?: Q
+  map: {
+    edges: MapEdge[]
+    lineTopicLabel: Record<string, string>
+    photoCredits: (P["photo"] & { id: string; name: string; face: string })[]
+  }
   comparisons: C[]
 }
 
@@ -372,7 +408,7 @@ function initHome() {
       panel.classList.add("has-selection")
     } else {
       panel.classList.remove("has-selection")
-      panel.innerHTML = `<div class="mx-panel-empty"><span class="mx-panel-kicker">선택</span><p>매트릭스의 칸을 누르면 그 인물이 그 쟁점에 대해 한 말이 여기에 펼쳐집니다.</p><p class="muted">행(인물)이나 열(쟁점)만 눌러도 됩니다. 아래 타임라인이 그 사람·그 쟁점으로 걸러집니다.</p></div>`
+      panel.innerHTML = `<div class="mx-panel-empty"><span class="mx-panel-kicker">선택</span><p>칸을 누르면 그 발언이 여기에 열립니다.</p></div>`
     }
   }
 
@@ -499,10 +535,292 @@ function initHome() {
     updateRangePreview()
   }
 
+  /* ───────────────────────── 4차 얼굴 맵 ───────────────────────── */
+
+  const FM_W = 1200
+  const FM_H = 700
+  const fmSection = document.getElementById("map")
+  const fmStage = document.getElementById("fm-stage")
+  const fmPanel = document.getElementById("fm-panel")
+  const fmTopicsEl = document.getElementById("fm-topics")
+  const fmSvgD = document.getElementById("fm-svg-d") as unknown as SVGSVGElement | null
+  const nodeWraps = Array.from(document.querySelectorAll<HTMLElement>(".fm-node-wrap"))
+  const edgeById: Record<string, MapEdge> = {}
+  D.map.edges.forEach((e) => (edgeById[e.id] = e))
+  const fmNeighbors: Record<string, Set<string>> = {}
+  D.persons.forEach((p) => (fmNeighbors[p.id] = new Set()))
+  D.map.edges.forEach((e) => {
+    fmNeighbors[e.a].add(e.b)
+    fmNeighbors[e.b].add(e.a)
+  })
+
+  const qNewestFirst = (a: Q, b: Q) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1)
+
+  const fmNodePos = (pid: string) => {
+    const w = nodeWraps.find((n) => n.dataset.person === pid)
+    return { x: Number(w?.dataset.x || 0), y: Number(w?.dataset.y || 0) }
+  }
+
+  /** 드래그한 노드에 이어진 선과 라벨을 다시 그린다(데스크톱 SVG 좌표 1200×700). */
+  function updateFmLines() {
+    if (!fmSvgD) return
+    fmSvgD.querySelectorAll<SVGLineElement>(".fm-edge").forEach((line) => {
+      const a = fmNodePos(line.dataset.a || "")
+      const b = fmNodePos(line.dataset.b || "")
+      line.setAttribute("x1", a.x.toFixed(1))
+      line.setAttribute("y1", a.y.toFixed(1))
+      line.setAttribute("x2", b.x.toFixed(1))
+      line.setAttribute("y2", b.y.toFixed(1))
+    })
+    fmSvgD.querySelectorAll<SVGGElement>(".fm-elabel").forEach((g) => {
+      const a = fmNodePos(g.dataset.a || "")
+      const b = fmNodePos(g.dataset.b || "")
+      const t = Number(g.dataset.t || 0.5)
+      const o = Number(g.dataset.o || 0)
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const len = Math.hypot(dx, dy) || 1
+      const x = a.x + dx * t + (-dy / len) * o
+      const y = a.y + dy * t + (dx / len) * o
+      g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`)
+    })
+  }
+
+  function renderMap() {
+    if (!fmSection) return
+    const hasT = !!state.topic
+    const hasP = !!state.person
+    fmSection.classList.toggle("has-topic", hasT)
+    fmSection.classList.toggle("has-person", hasP)
+
+    if (fmTopicsEl) {
+      fmTopicsEl.querySelectorAll<HTMLElement>(".fm-chip").forEach((el) => {
+        el.classList.toggle("active", (el.dataset.topic || "") === state.topic)
+        el.setAttribute("aria-pressed", (el.dataset.topic || "") === state.topic ? "true" : "false")
+      })
+    }
+
+    nodeWraps.forEach((w) => {
+      const pid = w.dataset.person || ""
+      const sel = pid === state.person
+      const nb = hasP && !!state.person && fmNeighbors[pid]?.has(state.person)
+      w.classList.toggle("is-sel", sel)
+      w.classList.toggle("is-nb", nb && !sel)
+      const btn = w.querySelector(".fm-node")
+      if (btn) btn.setAttribute("aria-pressed", sel ? "true" : "false")
+      const bub = w.querySelector(".fm-bubble") as HTMLElement | null
+      if (bub) {
+        if (hasT && state.topic) {
+          const q = D.quotes.filter((x) => x.person === pid && x.topic === state.topic).sort(qNewestFirst)[0]
+          if (q) {
+            bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}</time><p>${esc(q.lines[0])}</p>`
+            bub.classList.add("show")
+            bub.setAttribute("aria-hidden", "false")
+          }
+        } else {
+          bub.classList.remove("show")
+          bub.innerHTML = ""
+          bub.setAttribute("aria-hidden", "true")
+        }
+      }
+    })
+
+    const edgeOn = (e: MapEdge | undefined) => {
+      if (!e) return false
+      if (hasT) return state.topic === "" || e.topics.includes(state.topic)
+      if (hasP) return e.a === state.person || e.b === state.person
+      return false
+    }
+    fmSection.querySelectorAll<Element>(".fm-edge, .fm-elabel").forEach((el) => {
+      const eid = el.getAttribute("data-edge") || ""
+      el.classList.toggle("on", edgeOn(edgeById[eid]))
+    })
+
+    if (fmPanel) fmPanel.classList.toggle("open", hasP || hasT)
+  }
+
+  /* ── 얼굴 맵 옆 패널 ── */
+  const fmQuoteItem = (q: Q, opts: { topic?: boolean; person?: boolean; ctx?: boolean } = {}) => {
+    const t = T[q.topic]
+    const p = P[q.person]
+    return `<article class="fp-q">
+      <div class="fp-q-meta"><time datetime="${q.date}">${dotDate(q.date)}</time>${opts.topic ? `<button type="button" class="mini-chip mini-topic" data-topic="${t.id}">${esc(t.col)}</button>` : ""}${opts.person ? `<button type="button" class="mini-chip mini-person" data-person="${p.id}">${esc(p.name)}</button>` : ""}</div>
+      <blockquote class="fp-q-quote">${q.lines.map((l) => `<span class="ql">${esc(l)}</span>`).join("")}</blockquote>
+      ${opts.ctx ? `<p class="fp-q-ctx">${esc(q.context)}</p>` : ""}
+      <div class="fp-q-foot"><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.outlet)} <span aria-hidden="true">↗</span></a><a href="${noteHref(q.slug)}">발언 노트 →</a></div>
+    </article>`
+  }
+
+  const fmPersonHead = (p: P, right: string) => `<div class="fp-head">
+      <span class="fp-face party-${p.partyClass}"><img src="${p.face}" width="48" height="48" alt="" /></span>
+      <span class="fp-who-block"><b>${esc(p.name)}</b><i>${esc(p.role)}</i></span>
+      ${right}
+    </div>
+    <div class="fp-sub">
+      <span class="fp-party-badge party-${p.partyClass}">${esc(p.party)}</span>
+      <span class="fp-note">${esc(p.note)}</span>
+    </div>
+    <div class="fp-credit-row">
+      <a class="fp-credit" href="${esc(p.photo.page)}" target="_blank" rel="noopener">사진: ${esc(p.photo.author)} · ${esc(p.photo.license)} ↗</a>
+      <a class="fp-credit" href="${noteHref(p.slug)}">${esc(p.name)} 노트 →</a>
+    </div>`
+
+  function renderFmPanel() {
+    if (!fmPanel) return
+    if (state.person && state.topic) {
+      const p = P[state.person]
+      const t = T[state.topic]
+      const qs = D.quotes.filter((q) => q.person === p.id && q.topic === t.id).sort(qNewestFirst)
+      fmPanel.innerHTML =
+        `<button type="button" class="fp-close" data-close="all" aria-label="닫기">×</button>` +
+        `<div class="fp-topic-head"><button type="button" class="mini-chip mini-topic" data-topic="">${esc(t.col)}</button><a href="${noteHref(t.slug)}">쟁점 노트 →</a></div>` +
+        fmPersonHead(p, `<span class="fp-count">발언 ${qs.length}</span>`) +
+        `<div class="fp-list">${qs.map((q) => fmQuoteItem(q, { ctx: true })).join("")}</div>`
+    } else if (state.person) {
+      const p = P[state.person]
+      const qs = D.quotes.filter((q) => q.person === p.id).sort(qNewestFirst)
+      fmPanel.innerHTML =
+        `<button type="button" class="fp-close" data-close="all" aria-label="닫기">×</button>` +
+        fmPersonHead(p, `<span class="fp-count">발언 ${qs.length}</span>`) +
+        `<div class="fp-list">${qs.map((q) => fmQuoteItem(q, { topic: true })).join("")}</div>`
+    } else if (state.topic) {
+      const t = T[state.topic]
+      const blocks = D.persons
+        .map((p) => {
+          const qs = D.quotes.filter((q) => q.person === p.id && q.topic === t.id).sort(qNewestFirst)
+          return `<div class="fp-person-block">
+            <div class="fp-pb-head"><button type="button" class="fp-pb-who" data-person="${p.id}"><span class="fp-face sm party-${p.partyClass}"><img src="${p.face}" width="30" height="30" alt="" /></span><b>${esc(p.name)}</b><i>${esc(p.role)}</i></button><span class="fp-count">${qs.length}</span></div>
+            ${qs.map((q) => fmQuoteItem(q)).join("")}
+          </div>`
+        })
+        .join("")
+      fmPanel.innerHTML =
+        `<button type="button" class="fp-close" data-close="all" aria-label="닫기">×</button>` +
+        `<div class="fp-topic-head"><b class="fp-topic-name">${esc(t.name)}</b><a href="${noteHref(t.slug)}">쟁점 노트 →</a></div>` +
+        `<p class="fp-topic-desc">${esc(t.desc)}</p>` +
+        `<div class="fp-list">${blocks}</div>`
+    } else {
+      const l = D.today || latestQuote
+      const lp = P[l.person]
+      const lt = T[l.topic]
+      fmPanel.innerHTML =
+        `<div class="fp-today">
+          <div class="fp-kicker"><span>오늘의 한 문장</span><time datetime="${l.date}">${dotDate(l.date)}</time></div>
+          <blockquote class="fp-quote">${l.lines.map((x) => `<span class="ql">${esc(x)}</span>`).join("")}</blockquote>
+          <p class="fp-ctx">${esc(l.context)}</p>
+          <div class="fp-meta"><span class="fp-who"><img src="${lp.face}" width="28" height="28" alt="" /><b>${esc(lp.name)}</b> ${esc(lp.role)}</span><span class="fp-topic">${esc(lt.col)}</span></div>
+          <div class="fp-links"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.outlet)} 기사 <span aria-hidden="true">↗</span></a><a href="${noteHref(l.slug)}">발언 노트 →</a></div>
+        </div>
+        <div class="fp-people">${D.persons.map((p) => `<button type="button" class="fp-person" data-person="${p.id}"><img src="${p.face}" width="32" height="32" alt="" /><span>${esc(p.name)}</span></button>`).join("")}</div>`
+    }
+  }
+
+  if (fmStage) {
+    on(fmStage, "click", (e: MouseEvent) => {
+      if (dragSuppressClick) return
+      const target = e.target as Element
+      const node = target.closest(".fm-node") as HTMLElement | null
+      if (node) {
+        const pid = node.dataset.person || ""
+        state.person = state.person === pid ? "" : pid
+        applyAll()
+        if (fmPanel) fmPanel.scrollTop = 0
+        return
+      }
+      const edgeEl = target.closest(".fm-elabel, .fm-edge") as Element | null
+      if (edgeEl) {
+        const tid = edgeEl.getAttribute("data-primary") || ""
+        if (tid) {
+          state.topic = state.topic === tid ? "" : tid
+          applyAll()
+        }
+      }
+    })
+  }
+
+  if (fmTopicsEl) {
+    on(fmTopicsEl, "click", (e: MouseEvent) => {
+      const btn = (e.target as Element).closest(".fm-chip") as HTMLElement | null
+      if (!btn) return
+      const tid = btn.dataset.topic || ""
+      state.topic = tid && state.topic === tid ? "" : tid
+      applyAll()
+    })
+  }
+
+  if (fmPanel) {
+    on(fmPanel, "click", (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.closest(".fp-close")) {
+        state.person = ""
+        state.topic = ""
+        applyAll()
+        return
+      }
+      const chip = target.closest(".mini-chip") as HTMLElement | null
+      if (chip) {
+        if (chip.classList.contains("mini-topic")) {
+          const tid = chip.dataset.topic || ""
+          state.topic = tid === state.topic ? "" : tid
+        }
+        if (chip.dataset.person) state.person = chip.dataset.person
+        applyAll()
+        return
+      }
+      const who = target.closest(".fp-person, .fp-pb-who") as HTMLElement | null
+      if (who) {
+        const pid = who.dataset.person || ""
+        state.person = state.person === pid ? "" : pid
+        applyAll()
+        if (fmPanel && !state.person && state.topic) renderFmPanel()
+      }
+    })
+  }
+
+  /* 얼굴 노드 드래그(마우스) — 선·라벨을 함께 옮긴다 */
+  let dragSuppressClick = false
+  nodeWraps.forEach((w) => {
+    w.addEventListener("pointerdown", (ev: PointerEvent) => {
+      if (ev.pointerType === "touch" || ev.button !== 0) return
+      if (window.matchMedia("(max-width: 900px)").matches) return
+      ev.preventDefault()
+      const startX = ev.clientX
+      const startY = ev.clientY
+      let moved = false
+      const stage = fmStage
+      if (!stage) return
+      const move = (e: PointerEvent) => {
+        if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 4) moved = true
+        if (!moved) return
+        const r = stage.getBoundingClientRect()
+        const x = Math.min(FM_W - 30, Math.max(30, ((e.clientX - r.left) / r.width) * FM_W))
+        const y = Math.min(FM_H - 30, Math.max(30, ((e.clientY - r.top) / r.height) * FM_H))
+        w.dataset.x = String(x)
+        w.dataset.y = String(y)
+        w.style.setProperty("--x", `${((x / FM_W) * 100).toFixed(3)}%`)
+        w.style.setProperty("--y", `${((y / FM_H) * 100).toFixed(3)}%`)
+        updateFmLines()
+        e.preventDefault()
+      }
+      const up = () => {
+        window.removeEventListener("pointermove", move)
+        window.removeEventListener("pointerup", up)
+        if (moved) {
+          dragSuppressClick = true
+          window.setTimeout(() => (dragSuppressClick = false), 60)
+        }
+      }
+      window.addEventListener("pointermove", move)
+      window.addEventListener("pointerup", up)
+    })
+  })
+
   function applyAll() {
     renderTimeline()
     updateUI()
     renderPanel()
+    renderMap()
+    renderFmPanel()
     syncURL()
   }
 
