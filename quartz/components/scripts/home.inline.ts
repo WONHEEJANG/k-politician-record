@@ -784,6 +784,8 @@ function initHome() {
   function renderSearchResults() {
     if (!kwSearchEl || !isHome) return
     const query = state.query.trim()
+    // 검색 중에는 무대를 접어 결과가 첫 화면에 바로 보이게 한다(8차).
+    kwHome?.classList.toggle("is-searching", !!query)
     if (!query) {
       kwSearchEl.hidden = true
       kwSearchEl.innerHTML = ""

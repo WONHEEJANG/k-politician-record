@@ -226,9 +226,13 @@ async function setupExplorer(currentSlug: FullSlug) {
       explorerUl.scrollTop = parseInt(scrollTop)
     } else {
       // try to scroll to the active element if it exists
-      const activeElement = explorerUl.querySelector(".active")
+      const activeElement = explorerUl.querySelector(".active") as HTMLElement | null
       if (activeElement) {
-        activeElement.scrollIntoView({ behavior: "smooth" })
+        // scrollIntoView는 페이지 전체를 끌어내려 노트 제목이 잘린다(8차).
+        // Explorer 목록 컨테이너 안에서만 스크롤한다.
+        const ulRect = explorerUl.getBoundingClientRect()
+        const elRect = activeElement.getBoundingClientRect()
+        explorerUl.scrollTop += elRect.top - ulRect.top - ulRect.height / 2
       }
     }
 
