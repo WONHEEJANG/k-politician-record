@@ -42,6 +42,7 @@ type HomeData = {
   persons: P[]
   topics: T[]
   quotes: Q[]
+  today?: Q
   comparisons: C[]
 }
 
@@ -86,10 +87,17 @@ function initHome() {
   D.topics.forEach((t) => (T[t.id] = t))
 
   const latestDate = D.quotes.reduce((m, q) => (q.date > m ? q.date : m), "")
-  const latestQuote = D.quotes.find((q) => q.date === latestDate)!
-  const state = { person: "", topic: "", query: "", month: "" }
+  // 오늘의 한 문장 — 데이터의 today(날짜 최신, 같은 날이면 id 큰 순)를 쓴다.
+  const latestQuote = D.today || D.quotes.find((q) => q.date === latestDate)!
+  const state = { person: "", topic: "", query: "", from: "", to: "" }
+  const FILTER_KEY = "krecord:filters:v1"
+  const allMonths = Array.from(new Set(D.quotes.map((q) => q.date.slice(0, 7)))).sort()
+  const MONTH_RE = /^\d{4}-\d{2}$/
+  const monthLabel = (k: string) => `${k.slice(0, 4)}년 ${Number(k.slice(5, 7))}월`
 
-  // URL 쿼리("?p=김민석&t=추경&m=2026-12&q=…")로 필터 상태를 공유한다.
+  // URL 쿼리("?p=김민석&t=추경&m=2026-06~2026-12&q=…")로 필터 상태를 공유한다.
+  // m은 한 달이면 "YYYY-MM", 기간이면 "YYYY-MM~YYYY-MM". 노트에 갔다가 돌아와도
+  // sessionStorage에 저장한 마지막 필터를 되살린다.
   const decodeParam = (s: string) => {
     try {
       return decodeURIComponent(s.replace(/\+/g, " "))
@@ -121,32 +129,74 @@ function initHome() {
     )
     return hit ? hit.id : ""
   }
-  function readURLState() {
-    try {
-      const sp = new URLSearchParams(window.location.search)
-      const p = sp.get("p") || ""
-      const t = sp.get("t") || ""
-      const m = sp.get("m") || ""
-      const q = sp.get("q") || ""
-      if (p) state.person = matchPerson(decodeParam(p))
-      if (t) state.topic = matchTopic(decodeParam(t))
-      if (/^\d{4}-\d{2}$/.test(m)) state.month = m
-      if (q) state.query = decodeParam(q)
-      if (searchInput && state.query) searchInput.value = state.query
-    } catch {
-      /* URLSearchParams를 쓸 수 없는 환경은 무시 */
+  function applyParams(sp: URLSearchParams) {
+    const p = sp.get("p") || ""
+    const t = sp.get("t") || ""
+    const m = sp.get("m") || ""
+    const q = sp.get("q") || ""
+    state.person = ""
+    state.topic = ""
+    state.query = ""
+    state.from = ""
+    state.to = ""
+    if (p) state.person = matchPerson(decodeParam(p))
+    if (t) state.topic = matchTopic(decodeParam(t))
+    if (m) {
+      const parts = decodeParam(m).split("~").map((s) => s.trim())
+      let a = MONTH_RE.test(parts[0] || "") ? parts[0] : ""
+      let b = MONTH_RE.test(parts[1] || "") ? parts[1] : a
+      if (a && !b) b = a
+      if (b && !a) a = b
+      if (a && b) {
+        if (a > b) [a, b] = [b, a]
+        if (a < allMonths[0]) a = allMonths[0]
+        if (b > allMonths[allMonths.length - 1]) b = allMonths[allMonths.length - 1]
+        state.from = a
+        state.to = b
+      }
     }
+    if (q) state.query = decodeParam(q)
+    if (searchInput) searchInput.value = state.query
+  }
+  function readURLState() {
+    let sp: URLSearchParams | null = null
+    try {
+      sp = new URLSearchParams(window.location.search)
+    } catch {
+      return
+    }
+    const hasAny = ["p", "t", "m", "q"].some((k) => sp!.get(k))
+    if (hasAny) {
+      applyParams(sp)
+      return
+    }
+    // SPA로 노트에 갔다가 홈으로 돌아온 경우: 저장해 둔 필터를 되살린다.
+    try {
+      const saved = window.sessionStorage.getItem(FILTER_KEY)
+      if (saved) applyParams(new URLSearchParams(saved))
+    } catch {
+      /* sessionStorage를 쓸 수 없는 환경은 무시 */
+    }
+  }
+  function currentQueryString(): string {
+    const sp = new URLSearchParams()
+    if (state.person) sp.set("p", P[state.person].name)
+    if (state.topic) sp.set("t", T[state.topic].short)
+    if (state.from && state.to) sp.set("m", state.from === state.to ? state.from : `${state.from}~${state.to}`)
+    if (state.query.trim()) sp.set("q", state.query.trim())
+    return sp.toString()
   }
   function syncURL() {
     try {
-      const sp = new URLSearchParams()
-      if (state.person) sp.set("p", P[state.person].name)
-      if (state.topic) sp.set("t", T[state.topic].short)
-      if (state.month) sp.set("m", state.month)
-      if (state.query.trim()) sp.set("q", state.query.trim())
-      const qs = sp.toString()
+      const qs = currentQueryString()
       const next = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash
       window.history.replaceState(null, "", next)
+      try {
+        if (qs) window.sessionStorage.setItem(FILTER_KEY, qs)
+        else window.sessionStorage.removeItem(FILTER_KEY)
+      } catch {
+        /* 무시 */
+      }
     } catch {
       /* 무시 */
     }
@@ -168,7 +218,7 @@ function initHome() {
   const quoteCardHTML = (q: Q) => {
     const p = P[q.person]
     const t = T[q.topic]
-    const isLatest = q.date === latestDate
+    const isLatest = q.id === latestQuote.id
     return `<article class="qcard${isLatest ? " is-latest" : ""}" id="q-${q.id}" data-id="${q.id}" data-person="${q.person}" data-topic="${q.topic}">
       <div class="qcard-rail"><time datetime="${q.date}">${q.date}</time>${isLatest ? '<span class="qcard-new">최신</span>' : ""}</div>
       <div class="qcard-main">
@@ -192,35 +242,72 @@ function initHome() {
   const tlStatusText = document.getElementById("tl-status-text")
   const tlReset = document.getElementById("tl-reset") as HTMLButtonElement | null
 
+  function matchQuery(q: Q, words: string[]): boolean {
+    if (!words.length) return true
+    const p = P[q.person]
+    const t = T[q.topic]
+    const hay = [
+      q.lines.join(" "),
+      q.context,
+      q.title,
+      q.outlet,
+      q.sourceTitle,
+      q.date,
+      p.name,
+      p.role,
+      t.name,
+      t.col,
+      t.short,
+      t.desc,
+    ]
+      .join(" ")
+      .toLowerCase()
+    return words.every((w) => hay.includes(w))
+  }
+
+  function queryWords(query = state.query): string[] {
+    return query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  }
+
+  /** 필터 조합 하나를 그대로 적용했을 때 맞는 발언 수(미리보기·결과 수 공용).
+   *  넘기지 않은 항목은 현재 state를 따르고, 빈 문자열을 넘기면 그 항목을 무시한다. */
+  function countWith(f: { person?: string; topic?: string; from?: string; to?: string; query?: string }): number {
+    const person = f.person !== undefined ? f.person : state.person
+    const topic = f.topic !== undefined ? f.topic : state.topic
+    const from = f.from !== undefined ? f.from : state.from
+    const to = f.to !== undefined ? f.to : state.to
+    const query = f.query !== undefined ? f.query : state.query
+    const words = queryWords(query)
+    let n = 0
+    for (const q of D.quotes) {
+      if (person && q.person !== person) continue
+      if (topic && q.topic !== topic) continue
+      const mk = q.date.slice(0, 7)
+      if (from && mk < from) continue
+      if (to && mk > to) continue
+      if (!matchQuery(q, words)) continue
+      n++
+    }
+    return n
+  }
+
   function filteredQuotes(): Q[] {
-    const words = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const words = queryWords()
     return D.quotes
       .filter((q) => {
         if (state.person && q.person !== state.person) return false
         if (state.topic && q.topic !== state.topic) return false
-        if (state.month && !q.date.startsWith(state.month)) return false
-        if (!words.length) return true
-        const p = P[q.person]
-        const t = T[q.topic]
-        const hay = [
-          q.lines.join(" "),
-          q.context,
-          q.title,
-          q.outlet,
-          q.sourceTitle,
-          q.date,
-          p.name,
-          p.role,
-          t.name,
-          t.col,
-          t.short,
-          t.desc,
-        ]
-          .join(" ")
-          .toLowerCase()
-        return words.every((w) => hay.includes(w))
+        const mk = q.date.slice(0, 7)
+        if (state.from && mk < state.from) return false
+        if (state.to && mk > state.to) return false
+        return matchQuery(q, words)
       })
       .sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1))
+  }
+
+  const rangeText = (from: string, to: string): string => {
+    if (!from || !to) return "전체 기간"
+    return from === to ? monthLabel(from) : `${monthLabel(from)} ~ ${monthLabel(to)}`
   }
 
   function renderTimeline() {
@@ -254,7 +341,7 @@ function initHome() {
       const bits: string[] = []
       if (state.person) bits.push(P[state.person].name)
       if (state.topic) bits.push(T[state.topic].col)
-      if (state.month) bits.push(`${state.month.slice(0, 4)}년 ${Number(state.month.slice(5, 7))}월`)
+      if (state.from && state.to) bits.push(rangeText(state.from, state.to))
       if (state.query.trim()) bits.push(`“${state.query.trim()}”`)
       tlStatusText.textContent = bits.length ? `${bits.join(" · ")} · 최신순` : "전체 기간 · 최신순"
     }
@@ -291,21 +378,87 @@ function initHome() {
 
   const searchInput = document.getElementById("home-search") as HTMLInputElement | null
   const searchClear = document.getElementById("home-search-clear")
+  const tlFrom = document.getElementById("tl-from") as HTMLSelectElement | null
+  const tlTo = document.getElementById("tl-to") as HTMLSelectElement | null
+  const tlRangeClear = document.getElementById("tl-range-clear") as HTMLButtonElement | null
+  const tlRangePreview = document.getElementById("tl-range-preview")
+
+  function syncRangeInputs() {
+    if (tlFrom) tlFrom.value = state.from || ""
+    if (tlTo) tlTo.value = state.to || ""
+    if (tlRangeClear) tlRangeClear.hidden = !(state.from && state.to)
+  }
+
+  /** 기간 컨트롤 옆의 결과 수 미리보기 (드래그 중에는 임시 범위로 계산). */
+  function updateRangePreview(lo = state.from, hi = state.to) {
+    if (!tlRangePreview) return
+    const n = countWith({ from: lo, to: hi })
+    tlRangePreview.textContent = `${rangeText(lo, hi)} · ${n}건`
+  }
+
+  /** 히트 스트립을 주어진 기간 상태로 칠한다. 숫자·막대는 인물·쟁점·검색어와
+   *  겹쳤을 때 그 달에 맞는 결과 수(필터 조합 미리보기)다. */
+  function paintHeat(lo: string, hi: string) {
+    const hasR = !!(lo && hi)
+    const counts: Record<string, number> = {}
+    let maxN = 1
+    for (const mk of allMonths) {
+      const n = countWith({ from: mk, to: mk })
+      counts[mk] = n
+      if (n > maxN) maxN = n
+    }
+    document.querySelectorAll<HTMLElement>("#tl-heat .heat-cell").forEach((el) => {
+      const mk = el.dataset.month || ""
+      const n = counts[mk] || 0
+      const inR = hasR && mk >= lo && mk <= hi
+      const single = hasR && lo === hi && mk === lo
+      el.classList.toggle("active", single)
+      el.classList.toggle("in-range", inR && !single)
+      el.classList.toggle("range-start", inR && mk === lo)
+      el.classList.toggle("range-end", inR && mk === hi)
+      el.classList.toggle("dim", hasR && !inR)
+      el.classList.toggle("zero", n === 0)
+      const nEl = el.querySelector(".heat-n")
+      if (nEl) nEl.textContent = String(n)
+      const bar = el.querySelector(".heat-bar") as HTMLElement | null
+      if (bar) bar.style.height = `${Math.max(10, Math.round((n / maxN) * 100))}%`
+      el.title = `${monthLabel(mk)} — 발언 ${n}개`
+      el.setAttribute("aria-label", `${monthLabel(mk)} 발언 ${n}개`)
+    })
+  }
 
   function updateUI() {
+    // 칩 숫자 = 다른 필터(인물·쟁점·기간·검색어)를 그대로 둔 채 이 칩을 골랐을 때의 결과 수 미리보기
     document.querySelectorAll<HTMLElement>("#tl-person-chips .chip").forEach((el) => {
       const pid = el.dataset.person || ""
       const active = pid === "" ? !state.person && !state.topic : pid === state.person
       el.classList.toggle("active", active)
+      const n = countWith({ person: pid })
+      const nEl = el.querySelector(".chip-n")
+      if (nEl) nEl.textContent = String(n)
+      el.classList.toggle("zero", n === 0)
     })
     document.querySelectorAll<HTMLElement>("#tl-topic-chips .chip").forEach((el) => {
-      el.classList.toggle("active", (el.dataset.topic || "") === state.topic)
+      const tid = el.dataset.topic || ""
+      el.classList.toggle("active", tid === state.topic)
+      const n = countWith({ topic: tid })
+      const nEl = el.querySelector(".chip-n")
+      if (nEl) nEl.textContent = String(n)
+      el.classList.toggle("zero", n === 0)
     })
     document.querySelectorAll<HTMLElement>(".mx-row").forEach((el) => {
-      el.classList.toggle("active", el.dataset.person === state.person)
+      const pid = el.dataset.person || ""
+      el.classList.toggle("active", pid === state.person)
+      const n = countWith({ person: pid, topic: "" })
+      const c = el.querySelector(".mx-row-count")
+      if (c) c.textContent = String(n)
     })
     document.querySelectorAll<HTMLElement>(".mx-col").forEach((el) => {
-      el.classList.toggle("active", el.dataset.topic === state.topic)
+      const tid = el.dataset.topic || ""
+      el.classList.toggle("active", tid === state.topic)
+      const n = countWith({ person: "", topic: tid })
+      const c = el.querySelector(".mx-col-count")
+      if (c) c.textContent = String(n)
     })
     document.querySelectorAll<HTMLElement>(".mx-cell").forEach((el) => {
       const d = el.dataset
@@ -313,13 +466,37 @@ function initHome() {
       const dim = (!!state.person && d.person !== state.person) || (!!state.topic && d.topic !== state.topic)
       el.classList.toggle("sel", sel)
       el.classList.toggle("dim", dim)
+      const base = Number(d.count || 0)
+      const n = countWith({ person: d.person || "", topic: d.topic || "" })
+      el.classList.toggle("zero-preview", base > 0 && n === 0)
+      const dot = el.querySelector(".mx-dot, .mx-empty")
+      if (dot) {
+        if (n > 0) {
+          dot.classList.add("mx-dot")
+          dot.classList.remove("mx-empty")
+          dot.textContent = String(n)
+        } else if (base > 0) {
+          dot.classList.add("mx-dot")
+          dot.classList.remove("mx-empty")
+          dot.textContent = "0"
+        } else {
+          dot.classList.remove("mx-dot")
+          dot.classList.add("mx-empty")
+          dot.textContent = ""
+        }
+      }
+      if (base > 0) {
+        const pn = P[d.person || ""]?.name || ""
+        const tn = T[d.topic || ""]?.name || ""
+        el.title = `${pn} × ${tn} — 발언 ${n}개${n !== base ? ` (전체 ${base}개)` : ""}`
+      }
     })
-    if (tlReset) tlReset.hidden = !(state.person || state.topic || state.query.trim() || state.month)
+    if (tlReset)
+      tlReset.hidden = !(state.person || state.topic || state.query.trim() || state.from || state.to)
     if (searchClear) (searchClear as HTMLElement).hidden = !(searchInput && searchInput.value)
-    document.querySelectorAll<HTMLElement>("#tl-heat .heat-cell").forEach((el) => {
-      el.classList.toggle("active", el.dataset.month === state.month)
-      el.classList.toggle("dim", !!state.month && el.dataset.month !== state.month)
-    })
+    syncRangeInputs()
+    paintHeat(state.from, state.to)
+    updateRangePreview()
   }
 
   function applyAll() {
@@ -333,7 +510,8 @@ function initHome() {
     state.person = ""
     state.topic = ""
     state.query = ""
-    state.month = ""
+    state.from = ""
+    state.to = ""
     if (searchInput) searchInput.value = ""
     applyAll()
   }
@@ -407,14 +585,123 @@ function initHome() {
 
   on(tlReset, "click", () => resetFilters())
 
-  /* ───────────────────────── 월별 히트 스트립 ───────────────────────── */
+  /* ───────────────────────── 월별 히트 스트립 · 기간 범위 ───────────────────────── */
 
   const heatStrip = document.getElementById("tl-heat")
+  let heatDrag: { anchor: string; cur: string; moved: boolean } | null = null
+  let suppressHeatClick = false
+
+  function previewRange(a: string, b: string) {
+    let lo = a
+    let hi = b
+    if (lo > hi) [lo, hi] = [hi, lo]
+    paintHeat(lo, hi)
+    updateRangePreview(lo, hi)
+  }
+
+  function finishHeatDrag(commit: boolean) {
+    if (!heatDrag) return
+    const drag = heatDrag
+    heatDrag = null
+    heatStrip?.classList.remove("dragging")
+    suppressHeatClick = true
+    window.setTimeout(() => (suppressHeatClick = false), 80)
+    if (!commit) {
+      paintHeat(state.from, state.to)
+      updateRangePreview()
+      return
+    }
+    if (!drag.moved) {
+      // 끌지 않고 누른 경우: 한 달 선택(같은 달을 다시 누르면 해제)
+      const mk = drag.anchor
+      if (state.from === mk && state.to === mk) {
+        state.from = ""
+        state.to = ""
+      } else {
+        state.from = mk
+        state.to = mk
+      }
+    } else {
+      let lo = drag.anchor
+      let hi = drag.cur
+      if (lo > hi) [lo, hi] = [hi, lo]
+      state.from = lo
+      state.to = hi
+    }
+    applyAll()
+  }
+
+  on(heatStrip, "pointerdown", (e: PointerEvent) => {
+    const cell = (e.target as HTMLElement).closest(".heat-cell") as HTMLElement | null
+    if (!cell) return
+    // 터치에서는 가로 스크롤을 살리고, 탭(한 달)과 아래 시작/끝 선택으로 기간을 고른다.
+    if (e.pointerType === "touch") return
+    e.preventDefault()
+    const mk = cell.dataset.month || ""
+    heatDrag = { anchor: mk, cur: mk, moved: false }
+    heatStrip?.classList.add("dragging")
+  })
+  on(heatStrip, "pointermove", (e: PointerEvent) => {
+    if (!heatDrag) return
+    const el = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null
+    const cell = el?.closest(".heat-cell") as HTMLElement | null
+    if (!cell || !heatStrip?.contains(cell)) return
+    const mk = cell.dataset.month || ""
+    if (mk && mk !== heatDrag.cur) {
+      heatDrag.cur = mk
+      heatDrag.moved = true
+      previewRange(heatDrag.anchor, heatDrag.cur)
+    }
+  })
+  const onHeatUp = () => finishHeatDrag(true)
+  const onHeatCancel = () => finishHeatDrag(false)
+  window.addEventListener("pointerup", onHeatUp)
+  window.addEventListener("pointercancel", onHeatCancel)
+  window.addCleanup(() => {
+    window.removeEventListener("pointerup", onHeatUp)
+    window.removeEventListener("pointercancel", onHeatCancel)
+  })
+
   on(heatStrip, "click", (e) => {
+    if (suppressHeatClick) return
     const cell = (e.target as HTMLElement).closest(".heat-cell") as HTMLElement | null
     if (!cell) return
     const mk = cell.dataset.month || ""
-    state.month = state.month === mk ? "" : mk
+    if (state.from === mk && state.to === mk) {
+      state.from = ""
+      state.to = ""
+    } else {
+      state.from = mk
+      state.to = mk
+    }
+    applyAll()
+  })
+
+  on(tlFrom, "change", () => {
+    const v = tlFrom ? tlFrom.value : ""
+    if (!v) {
+      state.from = ""
+      state.to = ""
+    } else {
+      state.from = v
+      if (!state.to || state.to < v) state.to = allMonths[allMonths.length - 1]
+    }
+    applyAll()
+  })
+  on(tlTo, "change", () => {
+    const v = tlTo ? tlTo.value : ""
+    if (!v) {
+      state.from = ""
+      state.to = ""
+    } else {
+      state.to = v
+      if (!state.from || state.from > v) state.from = allMonths[0]
+    }
+    applyAll()
+  })
+  on(tlRangeClear, "click", () => {
+    state.from = ""
+    state.to = ""
     applyAll()
   })
 

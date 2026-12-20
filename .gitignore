@@ -13,3 +13,4 @@ content/.obsidian/plugins/
 content/.obsidian/cache/
 
 .firebase/
+__pycache__/

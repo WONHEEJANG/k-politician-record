@@ -150,6 +150,31 @@ QUOTE_TITLES = {
     "jeongcr-12": "호남 기업 제품을 쓰도록 해야",
     "jeongcr-13": "주식으로 도탄에 빠진 국민들의 눈물",
     "jeongcr-14": "검찰 독점적 권력 역사 뒤안길로",
+    "kim-16": "원포인트 개헌 본격 논의",
+    "kim-17": "종부세 공제 조정 깊은 숙의",
+    "kim-18": "일단 폐지하고 보완책 찾는 불가피성",
+    "hanb-14": "특검 결과에 승복하라",
+    "hanb-15": "신축 매입임대로 공급 공백 메워",
+    "hanb-16": "AI 패권 확보 여당 뒷받침",
+    "hanb-17": "과감한 증액 필요성",
+    "hanb-18": "타협하면 검찰권력 본질 그대로",
+    "jang-15": "선관위 해체 수준 개혁",
+    "jang-16": "대출 총량규제 보호 장치",
+    "jang-17": "추경예산 냄새를 피우고 있다",
+    "jang-18": "검찰 해체 원점 재검토",
+    "jeong-14": "흐지부지 넘겨서는 안 된다",
+    "jeong-15": "사실상 징벌적 증세",
+    "jeong-16": "정치 이벤트로 밀어붙일 사안 아니다",
+    "jeong-17": "미래 약탈 예산 전액 삭감",
+    "jeong-18": "최소한의 안전핀",
+    "hanhd-16": "AI로 대장동 하려 하느냐",
+    "hanhd-17": "마이너스 통장으로 생활비 쓰기",
+    "hanhd-18": "국민을 생체실험 대상처럼 보는 정권",
+    "jeongcr-09": "즉시 본회의에서 탄핵해야",
+    "jeongcr-15": "부동산 감독원을 설립",
+    "jeongcr-16": "전북에 반도체 소부장 공장",
+    "jeongcr-17": "안 되면 다수결 표결 처리",
+    "jeongcr-18": "진료는 의사 약은 약사에게",
 }
 
 # 태그 — 쟁점마다 공백·가운뎃점 없는 짧은 태그(필터용)
@@ -214,7 +239,7 @@ def source_md(src: dict) -> str:
     return f"[{md_escape(src['outlet'])} — {title}]({src['url']})"
 
 
-def build(data_path: str, out_dir: str) -> None:
+def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     with open(data_path, "r", encoding="utf-8") as f:
         D = json.load(f)
 
@@ -646,6 +671,8 @@ def build(data_path: str, out_dir: str) -> None:
             for t in topics
         ],
         "quotes": [q_entry(q) for q in quotes],
+        # 오늘의 한 문장 — 날짜 최신, 같은 날이면 id 큰 발언. OG 이미지·홈 히어로가 같은 값을 쓴다.
+        "today": q_entry(max(quotes, key=lambda q: (q["date"], q["id"]))),
         "comparisons": [
             {
                 "id": c["id"],
@@ -664,6 +691,13 @@ def build(data_path: str, out_dir: str) -> None:
         json.dump(home_data, f, ensure_ascii=False, indent=1)
         f.write("\n")
     print("home data written:", HOME_DATA_PATH)
+
+    # ---- OG 이미지 자동 갱신(scripts/make_og.py) ----
+    if make_og_enabled:
+        import make_og
+
+        og_info = make_og.render_og(D)
+        print("og image written:", og_info["out"], "| 오늘의 한 문장:", og_info["id"], og_info["date"], og_info["person"])
 
     print("vault written:", out_dir)
     print(
@@ -690,5 +724,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(REPO, "data", "quotes.json"))
     ap.add_argument("--out", default=os.path.join(REPO, "content"))
+    ap.add_argument("--no-og", action="store_true", help="OG 이미지 재생성 건너뛰기")
     a = ap.parse_args()
-    build(a.data, a.out)
+    build(a.data, a.out, make_og_enabled=not a.no_og)

@@ -342,8 +342,24 @@
   margin-bottom: 1rem;
 }
 
+.hf-head {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hf-kicker {
+  color: var(--brass);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
 .hf-label {
   letter-spacing: 0.14em;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
 .hf-date {
@@ -2142,6 +2158,115 @@ body:has(#graph.is-full) {
   color: var(--ink-3);
 }
 
+/* 기간 범위 필터 · 미리보기 */
+.tl-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--card);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.tl-range-title {
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--brass);
+}
+
+.tl-range-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+
+  select {
+    font: inherit;
+    font-size: 0.8rem;
+    color: var(--ink);
+    background: var(--card-2);
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+    padding: 6px 8px;
+    min-height: 36px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.tl-range-sep {
+  color: var(--ink-3);
+}
+
+#tl-range-clear {
+  font: inherit;
+  font-size: 0.74rem;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--card-2);
+  }
+}
+
+.tl-range-preview {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.heat-cell {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#tl-heat.dragging,
+#tl-heat.dragging .heat-cell {
+  cursor: ew-resize;
+}
+
+.heat-cell.in-range {
+  background: color-mix(in srgb, var(--brass) 16%, var(--card-2));
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
+  color: var(--ink);
+
+  .heat-bar {
+    background: var(--brass);
+  }
+}
+
+.heat-cell.range-start,
+.heat-cell.range-end {
+  border-color: var(--brass);
+}
+
+.heat-cell.zero:not(.active):not(.in-range) {
+  opacity: 0.38;
+}
+
+.chip.zero {
+  opacity: 0.45;
+}
+
+.mx-cell.zero-preview .mx-dot {
+  opacity: 0.3;
+}
+
 /* ── 인물 · 쟁점 카드 인덱스 ───────────────────────────── */
 .collection-index {
   max-width: 1120px;
@@ -2488,5 +2613,24 @@ body:has(#graph.is-full) {
   }
   .heat-cell {
     flex: 1 0 38px;
+  }
+  .tl-range {
+    padding: 10px 12px;
+  }
+  .tl-range-field {
+    flex: 1 1 130px;
+
+    select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+    }
+  }
+  .tl-range-preview {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .tl-range-sep {
+    display: none;
   }
 }

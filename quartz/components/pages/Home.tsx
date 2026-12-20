@@ -39,6 +39,7 @@ type HomeData = {
   persons: Person[]
   topics: Topic[]
   quotes: Quote[]
+  today?: Quote
   comparisons: Comparison[]
 }
 
@@ -130,7 +131,9 @@ const Home: QuartzComponent = () => {
   const sorted = [...d.quotes].sort((a, b) =>
     a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1,
   )
-  const latest = sorted[0]
+  // 오늘의 한 문장 — OG 이미지(scripts/make_og.py)와 같은 규칙으로 만든 d.today를 쓴다.
+  const latest = d.today ?? sorted[0]
+  const latestId = latest.id
 
   const counts: Record<string, number> = {}
   for (const q of d.quotes) {
@@ -161,7 +164,7 @@ const Home: QuartzComponent = () => {
   }
   const heatMonths = Object.keys(monthCount)
     .sort()
-    .map((k) => ({ key: k, n: monthCount[k], label: `${Number(k.slice(5, 7))}월` }))
+    .map((k) => ({ key: k, n: monthCount[k], label: `${Number(k.slice(5, 7))}월`, long: `${k.slice(0, 4)}년 ${Number(k.slice(5, 7))}월` }))
   const heatMax = Math.max(1, ...heatMonths.map((m) => m.n))
 
   const dataJson = JSON.stringify(d).replace(/</g, "\\u003c")
@@ -238,8 +241,11 @@ const Home: QuartzComponent = () => {
 
           <aside class="hero-feature" id="hero-feature" aria-live="polite">
             <div class="hf-top">
-              <span class="hf-label" id="hf-label">
-                최신 발언
+              <span class="hf-head">
+                <span class="hf-kicker">오늘의 한 문장</span>
+                <span class="hf-label" id="hf-label">
+                  최신 발언
+                </span>
               </span>
               <span class="hf-date" id="hf-date">
                 {dotDate(latest.date)}
@@ -387,20 +393,20 @@ const Home: QuartzComponent = () => {
           <div class="sh-main">
             <h2>발언 타임라인</h2>
             <p class="sh-sub">
-              큰 글씨가 직접 인용, 작은 글씨가 기사에 적힌 상황과 출처입니다. 인물·쟁점 칩으로 걸러 볼 수
+              큰 글씨가 직접 인용, 작은 글씨가 기사에 적힌 상황과 출처입니다. 인물·쟁점 칩과 기간(월 시작~끝)으로 걸러 볼 수
               있습니다.
             </p>
           </div>
         </div>
 
-        <div class="tl-heat" id="tl-heat" role="group" aria-label="월별 발언 수">
+        <div class="tl-heat" id="tl-heat" role="group" aria-label="월별 발언 수 — 눌러서 한 달, 이어서 드래그해 기간을 고릅니다">
           {heatMonths.map((m) => (
             <button
               type="button"
               class="heat-cell"
               data-month={m.key}
-              title={`${m.key.slice(0, 4)}년 ${Number(m.key.slice(5, 7))}월 — 발언 ${m.n}개`}
-              aria-label={`${m.key.slice(0, 4)}년 ${Number(m.key.slice(5, 7))}월 발언 ${m.n}개`}
+              title={`${m.long} — 발언 ${m.n}개`}
+              aria-label={`${m.long} 발언 ${m.n}개`}
             >
               <span class="heat-bar-wrap">
                 <span class="heat-bar" style={{ height: `${Math.max(12, Math.round((m.n / heatMax) * 100))}%` }} />
@@ -411,10 +417,42 @@ const Home: QuartzComponent = () => {
           ))}
         </div>
 
+        <div class="tl-range" id="tl-range" role="group" aria-label="기간 범위 필터">
+          <span class="tl-range-title">기간</span>
+          <label class="tl-range-field">
+            <span>시작</span>
+            <select id="tl-from" aria-label="기간 시작 월">
+              <option value="">전체</option>
+              {heatMonths.map((m) => (
+                <option value={m.key}>{m.long}</option>
+              ))}
+            </select>
+          </label>
+          <span class="tl-range-sep" aria-hidden="true">
+            ~
+          </span>
+          <label class="tl-range-field">
+            <span>끝</span>
+            <select id="tl-to" aria-label="기간 끝 월">
+              <option value="">전체</option>
+              {heatMonths.map((m) => (
+                <option value={m.key}>{m.long}</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" id="tl-range-clear" hidden>
+            기간 해제
+          </button>
+          <span class="tl-range-preview" id="tl-range-preview" aria-live="polite">
+            전체 기간 · {d.quotes.length}건
+          </span>
+        </div>
+
         <div class="tl-controls">
           <div class="chips" id="tl-person-chips" aria-label="인물 필터">
             <button type="button" class="chip chip-all active" data-person="">
               전체
+              <span class="chip-n">{d.quotes.length}</span>
             </button>
             {persons.map((p) => (
               <button type="button" class="chip chip-person" data-person={p.id}>
@@ -453,7 +491,7 @@ const Home: QuartzComponent = () => {
                 <span class="tl-month-count">{m.quotes.length}건</span>
               </div>
               {m.quotes.map((q) => (
-                <QuoteCard q={q} latest={q.date === latestDate} key={q.id} />
+                <QuoteCard q={q} latest={q.id === latestId} key={q.id} />
               ))}
             </div>
           ))}
