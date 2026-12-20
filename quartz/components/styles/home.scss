@@ -5193,7 +5193,7 @@ body:has(#graph.is-full) {
 
 /* 이름표 — 신문 사진 캡션 */
 .kw-home .kw-tag {
-  top: 54px;
+  top: 52px;
   padding-top: 4px;
   border-top: 1px solid var(--ink);
   text-shadow: none;
@@ -5210,47 +5210,59 @@ body:has(#graph.is-full) {
   }
 }
 
-/* 인용 박스 — 큰 따옴표 + 세리프 인용문 + 모노 출처(날짜) */
+/* 인용 박스 — 세리프 인용문 + 모노 날짜. 얼굴 아래 빈 띠(약 70px) 안에
+   들어가도록 낮게: 장식 따옴표 제거, 너비는 열 간격(무대 14%)보다 좁게. */
 .kw-home .kw-bubble {
-  top: 90px;
-  width: 170px;
-  padding: 6px 10px 8px;
+  top: 88px;
+  width: min(128px, 12vw);
+  transform: translateX(calc(-50% + var(--bub-shift, 0px)));
+  padding: 4px 8px 5px;
   background: var(--card);
   border: 1px solid var(--ink);
-  border-top: 4px double var(--ink);
+  border-top: 3px double var(--ink);
   box-shadow: none;
-  &::before {
-    content: "“" !important;
-    display: block !important;
-    position: static !important;
-    width: auto !important;
-    height: 0.62em !important;
-    font-family: var(--serif);
-    font-size: 1.55rem;
-    font-weight: 900;
-    line-height: 0.62;
-    color: var(--ink);
-    background: none !important;
-    border: 0 !important;
-    transform: none !important;
+  &::before,
+  &::after {
+    display: none !important;
   }
   time {
-    font-size: 0.56rem;
+    font-size: 0.52rem;
+    line-height: 1.2;
     letter-spacing: 0.04em;
-    padding-bottom: 4px;
-    margin-bottom: 5px;
+    padding-bottom: 2px;
+    margin-bottom: 3px;
     border-bottom: 1px solid var(--rule);
     em {
       color: var(--ink);
     }
   }
   p {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    line-height: 1.5;
+    line-height: 1.32;
+    -webkit-line-clamp: 2;
   }
   &.show {
     animation: kw-bub-down 0.22s ease both;
+  }
+}
+/* 안쪽 열·위쪽 말풍선은 구름 반대쪽으로 밀어 활성 키워드 박스를 피한다 */
+.kw-home .kw-node-wrap[data-col="22"],
+.kw-home .kw-node-wrap[data-col="40"] {
+  --bub-shift: -20px;
+}
+.kw-home .kw-node-wrap[data-col="78"],
+.kw-home .kw-node-wrap[data-col="60"] {
+  --bub-shift: 20px;
+}
+@keyframes kw-bub-down {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(-50% + var(--bub-shift, 0px))) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(calc(-50% + var(--bub-shift, 0px))) translateY(0);
   }
 }
 

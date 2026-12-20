@@ -10,22 +10,22 @@ import { D, HomeTop, HomeFoot, splitKeyword, shortRole, type Person, type Keywor
 type Pt = { x: number; y: number }
 const POS_D: Record<string, Pt> = {
   // 왼쪽 — 더불어민주당·조국혁신당
-  park: { x: 8, y: 24 },
+  park: { x: 8, y: 20 },
   kim: { x: 8, y: 50 },
-  jeongcr: { x: 8, y: 76 },
-  jin: { x: 22, y: 24 },
+  jeongcr: { x: 8, y: 80 },
+  jin: { x: 22, y: 20 },
   cho: { x: 22, y: 50 },
-  hanb: { x: 22, y: 76 },
+  hanb: { x: 22, y: 80 },
   // 위 — 개혁신당
   ljs: { x: 40, y: 7 },
   cheon: { x: 60, y: 7 },
   // 오른쪽 — 국민의힘·무소속
-  oh: { x: 78, y: 24 },
+  oh: { x: 78, y: 20 },
   jang: { x: 78, y: 50 },
-  kimg: { x: 78, y: 76 },
-  ahn: { x: 92, y: 24 },
+  kimg: { x: 78, y: 80 },
+  ahn: { x: 92, y: 20 },
   jeong: { x: 92, y: 50 },
-  hanhd: { x: 92, y: 76 },
+  hanhd: { x: 92, y: 80 },
 }
 const POS_M: Record<string, Pt> = {
   ljs: { x: 25, y: 6 },
@@ -115,6 +115,7 @@ const Home: QuartzComponent = () => {
               class={`kw-node-wrap party-${p.partyClass}`}
               data-person={p.id}
               data-side={SIDE[p.id]}
+              data-col={POS_D[p.id].x}
               data-pos={POS_M[p.id].y > 90 ? "bottom" : "top"}
               style={nodeStyle(p)}
             >
