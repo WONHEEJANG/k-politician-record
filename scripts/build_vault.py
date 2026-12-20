@@ -67,6 +67,15 @@ PERSON_PARTY = {
     "cheon": {"party": "개혁신당", "short": "개혁신당", "color": "#FF7210", "cls": "rp"},
     "cho": {"party": "조국혁신당", "short": "조국혁신당", "color": "#0073CF", "cls": "rkp"},
     "hanhd": {"party": "무소속", "short": "무소속", "color": "#3B372E", "cls": "ind"},
+    # 10차 신규 8명
+    "parkji": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "eunju": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "jdy": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "kbk": {"party": "더불어민주당", "short": "민주당", "color": "#004EA2", "cls": "dp"},
+    "na": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "yang": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "kimth": {"party": "국민의힘", "short": "국민의힘", "color": "#E61E2B", "cls": "ppp"},
+    "hwang": {"party": "조국혁신당", "short": "조국혁신당", "color": "#0073CF", "cls": "rkp"},
 }
 
 PERSON_PHOTOS = {
@@ -196,6 +205,79 @@ PERSON_PHOTOS = {
         "date": "2025-04-26",
         "edit": "얼굴 크롭·400×400 축소",
     },
+    # 10차 신규 8명
+    "parkji": {
+        "file": "Park Ji-won's Portrait (2026.5).png",
+        "author": "델리민주 [더불어민주당]",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Park_Ji-won%27s_Portrait_(2026.5).png",
+        "date": "2026-05",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "eunju": {
+        "file": "이언주 20231011.jpg",
+        "author": "서울의소리 Voice of Seoul News",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:이언주_20231011.jpg",
+        "date": "2023-10-11",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "jdy": {
+        "file": "Chung Dong-young 20250203.jpg",
+        "author": "대한민국 국회",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Chung_Dong-young_20250203.jpg",
+        "date": "2025-02-03",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "na": {
+        "file": "Korea Special Olympics Na Kyung-Won 10.jpg",
+        "author": "Republic of Korea",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Korea_Special_Olympics_Na_Kyung-Won_10.jpg",
+        "date": "2013-01-04",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "yang": {
+        "file": "Yang Hyang-ja's Portrait (2025).jpg",
+        "author": "국민의힘TV",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Yang_Hyang-ja%27s_Portrait_(2025).jpg",
+        "date": "2025-04-19",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "kimth": {
+        "file": "Kim Tae-heum 20230720.jpg",
+        "author": "대전광역시",
+        "license": "KOGL 제1유형(출처 표시)",
+        "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+        "page": "https://commons.wikimedia.org/wiki/File:Kim_Tae-heum_20230720.jpg",
+        "date": "2023-07-20",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "hwang": {
+        "file": "황운하 의원.jpg",
+        "author": "서울의소리 Voice of Seoul News",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:황운하_의원.jpg",
+        "date": "2022-08-24",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
+    "kbk": {
+        "file": "Kim Boo-kyum - 20170119 k (cropped).jpg",
+        "author": "염태희",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Kim_Boo-kyum_-_20170119_k_(cropped).jpg",
+        "date": "2011-12-08",
+        "edit": "얼굴 크롭·400×400 축소",
+    },
 }
 
 # 선 위 쟁점 라벨에 쓰는 짧은 이름
@@ -269,7 +351,7 @@ def slug_of(sub: str, file_base: str) -> str:
     return sub + "/" + re.sub(r"\s", "-", file_base)
 
 # 화면에 노출하는 인물 순서 — 같은 직책을 여당·야당 번갈아 놓아 비중을 같게 한다.
-PERSON_DISPLAY_ORDER = ["kim", "park", "hanb", "jin", "jeongcr", "cho", "jang", "kimg", "jeong", "oh", "ahn", "ljs", "cheon", "hanhd"]
+PERSON_DISPLAY_ORDER = ["kim", "jang", "park", "oh", "hanb", "jeong", "jeongcr", "na", "parkji", "kimg", "jin", "ahn", "eunju", "kimth", "jdy", "yang", "cho", "hwang", "ljs", "cheon", "kbk", "hanhd"]
 
 # 발언 노트 파일명에 쓸 짧은 제목(날짜·인물과 함께 파일명이 된다). 원문 인용을 압축한 표제.
 QUOTE_TITLES = {
@@ -460,6 +542,103 @@ QUOTE_TITLES = {
     "ahn-06": "배당을 받고 싶으면 주식을 사라",
     "ahn-07": "기업 수익 국가가 나누는 건 공산주의",
     "ahn-08": "배당·성과급이 먼저다",
+    # 10차 — 과거 발언(2024~2025) + 신규 인물
+    "jang-19": "국민 불신 방치할 수 없다",
+    "jang-20": "세금 먹는 하마 사전투표",
+    "jang-21": "정치 경찰·경찰 국가로 전이",
+    "jang-22": "자화자찬과 돈풀리즘",
+    "hanhd-19": "공정한 선거관리 신뢰가 기초",
+    "hanhd-20": "4년 중임 분권형·양원제",
+    "hanhd-21": "음모론과 제도 개선은 다르다",
+    "hanhd-22": "함부로 시스템 붕괴시키면",
+    "park-09": "추경으로 심폐소생",
+    "park-10": "선관위가 제정신입니까",
+    "park-11": "사법쿠데타 진상 규명",
+    "park-12": "검찰개혁 이번엔 끝을 봐야",
+    "park-13": "다시는 검찰이 권력을 못 갖게",
+    "ljs-10": "이 정도면 반지성 아니라 무지성",
+    "ljs-11": "주소지와 실거주지가 다른 사람의 유일한 투표",
+    "ljs-12": "공수처는 폐지가 정답",
+    "ljs-13": "59㎡부터 취득세 절반 감면",
+    "ljs-14": "청년들 투표하지 말라는 소리",
+    "ljs-15": "무식한 정치",
+    "ljs-16": "사법·수사 체계 근간을 뒤바꾸는 입법",
+    "jeongcr-19": "폭풍처럼 몰아쳐 전광석화처럼",
+    "jeongcr-20": "독점에서 분점으로",
+    "jeongcr-21": "검찰청이 해체된다",
+    "jeongcr-22": "법원도 헌법 아래 있는 기관",
+    "kim-19": "추경을 신속하게 집행",
+    "kim-20": "10조3000억원 세입 경정",
+    "kim-21": "대미투자 국회 동의 필요할 수도",
+    "kim-22": "정부와 기업의 투명한 관계",
+    "hanb-19": "날밤을 새서라도 처리",
+    "hanb-20": "포퓰리즘 정책은 결코 아니다",
+    "hanb-21": "5·18정신 헌법 전문 수록",
+    "jin-09": "금투세 예정대로 시행",
+    "jin-10": "부분 손질하더라도 예정대로",
+    "jin-11": "보유세 강화·거래세 완화 연동",
+    "jin-12": "50억 한 채 vs 5억 세 채",
+    "oh-09": "사전투표·전자개표 시스템 개선",
+    "oh-10": "양질의 주택을 빠르고 많이",
+    "ahn-09": "현금 살포 추경은 반대, AI 추경은 필요",
+    "ahn-10": "AI는 빛의 속도, 우리는 멈춰",
+    "ahn-11": "AI 고속도로를 깔아야",
+    "ahn-12": "법률가 아닌 과학자가 이끌어야",
+    "ahn-13": "개헌은 시대 교체의 출발점",
+    "cho-09": "법원행정처 폐지·사법행정위 신설",
+    "cho-10": "사법개혁 성공은 법원행정처 폐지에",
+    "cho-11": "재판소원은 국민 기본권 강화",
+    "cho-12": "대법원 판결 무오류 신화를 벗어나",
+    "cho-13": "민주당 아무 일도 안 해 역풍",
+    "cheon-09": "잘사니즘 나라가 되지 않는다",
+    "cheon-10": "예산 폭주를 멈춰야",
+    "cheon-11": "재판부 바꾸는 법률은 위헌",
+    "cheon-12": "변호사 기본소득법안",
+    "eunju-01": "법인세 인상은 신중해야",
+    "eunju-02": "AI 시대를 여는 첫 예산",
+    "eunju-03": "주거 안정에 큰 무리수",
+    "eunju-04": "수요에 기름 부어 폭발",
+    "eunju-05": "제1 목표는 전월세 안정",
+    "yang-01": "반도체 성공 없이 대한민국 성공 없다",
+    "yang-02": "반도체 기술 우위 국가가 패권국가",
+    "yang-03": "HBM 주권을 지켜야",
+    "yang-04": "AI 하청 국가가 될 것인지",
+    "yang-05": "인프라 구축 속도를 맞춰 달라",
+    "yang-06": "수출허가 기준이 바뀌면",
+    "kimth-01": "AI·반도체 예산 총력 대응",
+    "kimth-02": "아산만은 동북아 경제벨트 핵심",
+    "kimth-03": "AI 광반도체 기술 선점",
+    "kimth-04": "베이밸리 2.0",
+    "kimth-05": "반도체 투자는 산업 논리로",
+    "jeong-19": "총장에 사전 보고하면 위법",
+    "jeong-20": "빈집털이식 압수수색",
+    "kimg-08": "이재명 앞에만 서면 사법부 정의가 휘어진다",
+    "kimg-09": "울산은 AI 산업 전초기지",
+    "na-01": "선거운동 기간 13일 보장",
+    "na-02": "괴물 공수처 즉각 폐지",
+    "na-03": "선관위 개혁·사전투표제 폐지",
+    "na-04": "책임 있는 대안정당의 모습",
+    "na-05": "탄핵 기각되면 민주당 배지 떼야",
+    "jdy-01": "세계 두 번째 AI 기본법 국가",
+    "jdy-02": "추경에 AI 예산 1조 원, GPU 구입",
+    "jdy-03": "피지컬AI와 AI 주권",
+    "jdy-04": "새만금 이후 40년 만의 전환점",
+    "jdy-05": "글로벌 피지컬 AI 강국으로",
+    "jdy-06": "피지컬 AI는 새로운 미래 동력",
+    "parkji-01": "검찰개혁은 시대정신이고 국민적 요구",
+    "parkji-02": "물 들어올 때 노 저어야",
+    "parkji-03": "지금 전쟁추경 안 하면 언제 하느냐",
+    "hwang-01": "사건을 조작해 유죄를 받아내려",
+    "hwang-02": "상설특검을 가동해야",
+    "hwang-03": "거대한 정치 집단화",
+    "hwang-04": "검찰은 해체돼야 하고 공소청으로",
+    "hwang-05": "전원합의체 판결과 특검",
+    "hwang-06": "초유의 사법 쿠데타",
+    "hwang-07": "대법원장은 중세 교황이 아니다",
+    "kbk-01": "법원의 판단, 국민을 믿고 가는 것이 정도",
+    "kbk-02": "이런 헌법을 계속 가지고 갈 수는 없다",
+    "kbk-03": "AI로 대구 제조업 전환",
+    "kbk-04": "대구를 남부권 판교로",
 }
 
 # 태그 — 쟁점마다 공백·가운뎃점 없는 짧은 태그(필터용)
@@ -571,8 +750,12 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
         q["id"]: f"{q['date']} {P[q['person']]['name']} {clean_filename_part(QUOTE_TITLES[q['id']])}.md"
         for q in quotes
     }
+    # 같은 인물·쟁점에 비교가 여러 쌍이면 앞선 발언 날짜를 붙여 파일명을 구분한다.
+    from collections import Counter as _Counter
+    _cmp_base = {c["id"]: f"{P[c['person']]['name']} {clean_filename_part(T[c['topic']]['name'])}" for c in comparisons}
+    _cmp_cnt = _Counter(_cmp_base.values())
     cmp_file = {
-        c["id"]: f"{P[c['person']]['name']} {clean_filename_part(T[c['topic']]['name'])}.md"
+        c["id"]: (_cmp_base[c["id"]] + (f" {Q[c['earlierId']]['date']}" if _cmp_cnt[_cmp_base[c["id"]]] > 1 else "")) + ".md"
         for c in comparisons
     }
 

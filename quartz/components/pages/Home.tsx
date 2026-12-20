@@ -5,48 +5,75 @@ import homeScript from "../scripts/home.inline"
 import style from "../styles/home.scss"
 import { D, HomeTop, HomeFoot, splitKeyword, shortRole, type Person, type Keyword } from "./HomeChrome"
 
-/* ── 6차: 가운데 키워드 구름 + 둘레에 정치인 14명 얼굴 ─────────────────
-   좌표는 무대(stage) 기준 %(노드 중심). 데스크톱·모바일 두 벌. */
+/* ── 10차: 가운데 키워드 구름 + 좌우 3열씩 얼굴 22명 ─────────────────
+   좌표는 무대(stage) 기준 %(노드 중심). 데스크톱(1120×691)과 모바일(390×720) 두 벌.
+   왼쪽 3열 = 더불어민주당 9 + 조국혁신당 2, 오른쪽 3열 = 국민의힘 8 + 개혁신당 2 + 무소속 1. */
 type Pt = { x: number; y: number }
 const POS_D: Record<string, Pt> = {
-  // 왼쪽 — 더불어민주당·조국혁신당
-  park: { x: 8, y: 20 },
-  kim: { x: 8, y: 50 },
-  jeongcr: { x: 8, y: 80 },
-  jin: { x: 22, y: 20 },
-  cho: { x: 22, y: 50 },
-  hanb: { x: 22, y: 80 },
-  // 위 — 개혁신당
-  ljs: { x: 40, y: 7 },
-  cheon: { x: 60, y: 7 },
-  // 오른쪽 — 국민의힘·무소속
-  oh: { x: 78, y: 20 },
-  jang: { x: 78, y: 50 },
-  kimg: { x: 78, y: 80 },
-  ahn: { x: 92, y: 20 },
-  jeong: { x: 92, y: 50 },
-  hanhd: { x: 92, y: 80 },
+  // 왼쪽 안쪽 열 (구름 바로 옆)
+  kim: { x: 21.8, y: 6.2 },
+  hanb: { x: 21.8, y: 31.07 },
+  jeongcr: { x: 21.8, y: 55.93 },
+  hwang: { x: 21.8, y: 80.8 },
+  // 왼쪽 가운데 열
+  park: { x: 13.4, y: 6.2 },
+  parkji: { x: 13.4, y: 31.07 },
+  jin: { x: 13.4, y: 55.93 },
+  cho: { x: 13.4, y: 80.8 },
+  // 왼쪽 바깥 열
+  jdy: { x: 5, y: 6.2 },
+  eunju: { x: 5, y: 31.07 },
+  kbk: { x: 5, y: 55.93 },
+  // 오른쪽 안쪽 열
+  jang: { x: 78.2, y: 6.2 },
+  jeong: { x: 78.2, y: 31.07 },
+  ahn: { x: 78.2, y: 55.93 },
+  hanhd: { x: 78.2, y: 80.8 },
+  // 오른쪽 가운데 열
+  oh: { x: 86.6, y: 6.2 },
+  na: { x: 86.6, y: 31.07 },
+  ljs: { x: 86.6, y: 55.93 },
+  cheon: { x: 86.6, y: 80.8 },
+  // 오른쪽 바깥 열
+  kimg: { x: 95, y: 6.2 },
+  yang: { x: 95, y: 31.07 },
+  kimth: { x: 95, y: 55.93 },
 }
 const POS_M: Record<string, Pt> = {
-  ljs: { x: 25, y: 6 },
-  cheon: { x: 75, y: 6 },
-  park: { x: 10, y: 25 },
-  kim: { x: 10, y: 41.5 },
-  cho: { x: 10, y: 58 },
-  jin: { x: 10, y: 74.5 },
-  oh: { x: 90, y: 25 },
-  jang: { x: 90, y: 41.5 },
-  kimg: { x: 90, y: 58 },
-  ahn: { x: 90, y: 74.5 },
-  jeongcr: { x: 14, y: 90 },
-  hanb: { x: 38, y: 90 },
-  hanhd: { x: 62, y: 90 },
-  jeong: { x: 86, y: 90 },
+  // 왼쪽 열 7명
+  kim: { x: 10, y: 5.2 },
+  hanb: { x: 10, y: 18.8 },
+  park: { x: 10, y: 32.4 },
+  jeongcr: { x: 10, y: 46.0 },
+  jin: { x: 10, y: 59.6 },
+  parkji: { x: 10, y: 73.2 },
+  cho: { x: 10, y: 86.8 },
+  // 오른쪽 열 7명
+  jang: { x: 90, y: 5.2 },
+  jeong: { x: 90, y: 18.8 },
+  oh: { x: 90, y: 32.4 },
+  ahn: { x: 90, y: 46.0 },
+  na: { x: 90, y: 59.6 },
+  kimg: { x: 90, y: 73.2 },
+  ljs: { x: 90, y: 86.8 },
+  // 위 가운데 한 줄 3명
+  eunju: { x: 32.5, y: 4.2 },
+  yang: { x: 50, y: 4.2 },
+  kimth: { x: 67.5, y: 4.2 },
+  // 아래 가운데 두 줄 — 첫 줄 3명, 둘째 줄 2명
+  hwang: { x: 32.5, y: 75.8 },
+  hanhd: { x: 50, y: 75.8 },
+  cheon: { x: 67.5, y: 75.8 },
+  jdy: { x: 39, y: 88.75 },
+  kbk: { x: 63, y: 88.75 },
 }
 const SIDE: Record<string, "l" | "r"> = {
-  kim: "l", park: "l", jeongcr: "l", jin: "l", cho: "l", hanb: "l",
-  oh: "r", jang: "r", kimg: "r", ahn: "r", jeong: "r", hanhd: "r",
-  ljs: "l", cheon: "r",
+  kim: "l", hanb: "l", jeongcr: "l", hwang: "l",
+  park: "l", parkji: "l", jin: "l", cho: "l",
+  jdy: "l", eunju: "l", kbk: "l",
+  jang: "r", jeong: "r", ahn: "r", hanhd: "r",
+  oh: "r", na: "r", ljs: "r", cheon: "r",
+  kimg: "r", yang: "r", kimth: "r",
 }
 
 /** 발언 수 → 키워드 글자 크기(px). 신문 헤드라인식 극단 대비(발언수 비례 유지). */
