@@ -5950,6 +5950,10 @@ body:has(#graph.is-full) {
   .kw-home .kw-tag i {
     font-size: 11px;
   }
+  /* 키워드 옆 발언 수 최소 11px */
+  .kw-word-n {
+    font-size: max(11px, 0.38em);
+  }
 }
 @media all and (max-width: 900px) {
   .kw-home .kw-tag {
