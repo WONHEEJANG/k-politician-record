@@ -49,8 +49,8 @@ const SIDE: Record<string, "l" | "r"> = {
   ljs: "l", cheon: "r",
 }
 
-/** 발언 수 → 키워드 글자 크기(px). 가장 큰 키워드도 화면을 먹지 않게 완만하게. */
-const kwFont = (count: number) => Math.round(12 + Math.sqrt(Math.max(count, 1)) * 3.6)
+/** 발언 수 → 키워드 글자 크기(px). 신문 헤드라인식 극단 대비(발언수 비례 유지). */
+const kwFont = (count: number) => Math.round(11 + Math.sqrt(Math.max(count, 1)) * 5.6)
 
 const Home: QuartzComponent = () => {
   const d = D

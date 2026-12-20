@@ -127,9 +127,24 @@ export function HomeTop({ active }: { active?: NavKind }) {
   ]
   return (
     <header class="home-top" id="home-top">
-      <a class="ht-brand" href="/">
-        K-POLITICIAN <span>RECORD</span>
-      </a>
+      {/* 신문 마스트헤드 — 제호 + 발행 정보(모노) */}
+      <div class="ht-mast">
+        <p class="ht-meta ht-meta-l">
+          공개 발언 아카이브
+          <br />
+          원문 그대로 · 평가 없음
+        </p>
+        <a class="ht-brand" href="/">
+          K-POLITICIAN <span>RECORD</span>
+        </a>
+        <p class="ht-meta ht-meta-r">
+          {dotDate(D.updated)} 갱신
+          <br />
+          <span class="ht-meta-sep"> · </span>발언 {D.stats.quotes} · 인물 {D.stats.persons} · 키워드{" "}
+          {D.stats.keywords ?? 15}
+        </p>
+      </div>
+      <div class="ht-bar">
       <nav class="ht-nav" aria-label="탐색 구역">
         {links.map(([k, label, href]) => (
           <a href={href} class={active === k ? "active" : undefined} aria-current={active === k ? "page" : undefined}>
@@ -164,6 +179,7 @@ export function HomeTop({ active }: { active?: NavKind }) {
           <path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z" />
         </svg>
       </button>
+      </div>
     </header>
   )
 }

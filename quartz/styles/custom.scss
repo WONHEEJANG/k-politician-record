@@ -1,24 +1,26 @@
 @use "./base.scss";
 
 // ─────────────────────────────────────────────────────────
-// K-Politician Record — 인쇄 기록물 무드(종이·잉크·황동)
-// 그래프 구분색: 인물(초록 계열) · 쟁점(보라 계열) · 발언(회청색)
-// 특정 정당을 연상시키는 색(빨강·파랑)은 쓰지 않는다.
+// K-Politician Record — 편집 디자인·인쇄 신문·아카이브 (7차)
+// 미색 종이 + 먹색 잉크 + 헤어라인 룰. 파스텔 카드·과한 라운드·
+// 그라데이션·무난한 그림자 금지. 당 색은 얼굴 링에만 쓴다.
 // ─────────────────────────────────────────────────────────
 
 :root {
-  --paper: #f2ecdf;
-  --paper-2: #e8e0cf;
-  --card: #f8f3e8;
-  --card-2: #efe7d6;
-  --ink: #171511;
-  --ink-2: #3b372e;
-  --ink-3: #6c6557;
-  --rule: #d7cdb8;
-  --rule-strong: #b9ad94;
+  --paper: #f7f3ea;
+  --paper-2: #efe8d8;
+  --card: #fbf8f1;
+  --card-2: #f1ebdc;
+  --ink: #16130e;
+  --ink-2: #37322a;
+  --ink-3: #6f675a;
+  --rule: #c9c0aa;
+  --rule-strong: #16130e;
   --brass: #8a6f3f;
   --brass-ink: #5b4a2b;
-  --serif: "Noto Serif KR", "Nanum Myeongjo", Georgia, serif;
+  --mark: rgba(240, 217, 140, 0.75); /* 형광펜 */
+  --serif: "Noto Serif KR", "Nanum Myeongjo", "Noto Serif CJK KR", Georgia, serif;
+  --sans: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --graphPerson: #5b8c7a;
   --graphTopic: #7b6fa0;
@@ -27,22 +29,23 @@
   --topic-ink: #564a80;
   --tint-person: rgba(91, 140, 122, 0.14);
   --tint-topic: rgba(123, 111, 160, 0.14);
-  --dot-ink: #f8f4ea;
-  --shadow: 0 1px 0 rgba(23, 21, 17, 0.05), 0 18px 40px -28px rgba(23, 21, 17, 0.45);
+  --dot-ink: #fbf8f1;
+  --shadow: none;
 }
 
 :root[saved-theme="dark"] {
-  --paper: #121110;
-  --paper-2: #1a1816;
-  --card: #1b1916;
-  --card-2: #24211c;
-  --ink: #f2ecdf;
-  --ink-2: #d6cfbf;
-  --ink-3: #9d9483;
-  --rule: #2d2923;
-  --rule-strong: #443e35;
+  --paper: #14110d;
+  --paper-2: #1d1913;
+  --card: #1a1712;
+  --card-2: #221e17;
+  --ink: #f7f3ea;
+  --ink-2: #ddd4c0;
+  --ink-3: #a29885;
+  --rule: #3a342a;
+  --rule-strong: #f7f3ea;
   --brass: #cdb27c;
   --brass-ink: #e6d3a4;
+  --mark: rgba(138, 113, 72, 0.55);
   --graphPerson: #7fb3a0;
   --graphTopic: #a99bd0;
   --gQuote: #8f98a8;
@@ -54,11 +57,24 @@
   --shadow: none;
 }
 
-// 한국어 본문 가독성
+// 한국어 본문 가독성 + 종이 괘선(미세 가로줄)
 body {
   word-break: keep-all;
   overflow-wrap: anywhere;
+  font-family: var(--sans);
   background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    color-mix(in srgb, var(--ink) 3.5%, transparent) 27px,
+    color-mix(in srgb, var(--ink) 3.5%, transparent) 28px
+  );
+}
+
+::selection {
+  background: var(--mark);
+  color: var(--ink);
 }
 
 // ── 홈(index)은 탐색 화면이므로 Quartz 기본 3단 레이아웃을 걷어낸다 ──
@@ -151,17 +167,15 @@ footer {
   }
 }
 
-// 노트 위쪽 같은 내비게이션
+// 노트 위쪽 내비게이션 — 신문 섹션 인덱스(이중 룰 + 번호 없는 목차)
 .site-topnav {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.45rem 0.65rem 0.45rem 1rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  backdrop-filter: blur(8px);
-  margin-bottom: 1.6rem;
+  align-items: baseline;
+  gap: 1.1rem;
+  padding: 0.55rem 0 0.5rem;
+  border-top: 3px double var(--ink);
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 1.8rem;
   font-size: 0.85rem;
 
   a {
@@ -171,41 +185,40 @@ footer {
 
     &:hover {
       color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 
   .stn-brand {
     font-family: var(--serif);
     font-weight: 900;
-    font-size: 0.92rem;
-    letter-spacing: 0.02em;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
     color: var(--ink);
     white-space: nowrap;
 
     span {
-      color: var(--brass);
+      color: var(--ink);
     }
   }
 
   .stn-links {
     display: flex;
-    gap: 0.15rem;
+    gap: 1.1rem;
     margin-left: auto;
+    font-family: var(--serif);
+    font-weight: 700;
 
     a {
-      padding: 0.3rem 0.65rem;
-      border-radius: 999px;
-
-      &:hover {
-        background: var(--card-2);
-      }
+      padding: 0;
     }
   }
 
   .stn-home {
     font-family: var(--mono);
     font-size: 0.72rem;
-    color: var(--brass-ink);
+    color: var(--ink-3);
     border-left: 1px solid var(--rule);
     padding-left: 0.85rem;
     white-space: nowrap;
@@ -254,14 +267,15 @@ footer {
   }
 
   .search-button {
-    border: 1px solid var(--rule);
-    background: var(--card);
-    border-radius: 999px;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    background: transparent;
+    border-radius: 0;
     color: var(--ink-3);
     font-size: 0.82rem;
 
     &:hover {
-      border-color: var(--rule-strong);
+      border-bottom-width: 2px;
     }
   }
 
@@ -306,9 +320,9 @@ article {
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--ink);
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 3px double var(--ink);
     padding-bottom: 0.35rem;
-    margin-top: 2.2rem;
+    margin-top: 2.4rem;
     letter-spacing: -0.005em;
   }
 
@@ -374,7 +388,7 @@ article {
   blockquote {
     margin: 1rem 0;
     padding: 0.15rem 0 0.15rem 1.1rem;
-    border-left: 2px solid var(--rule-strong);
+    border-left: 3px solid var(--ink);
     font-family: var(--serif);
     font-size: 1.18rem;
     line-height: 1.72;
@@ -595,12 +609,14 @@ article.note-person {
   .search-bar {
     background: var(--card) !important;
     color: var(--ink) !important;
-    border-radius: 999px;
+    border-radius: 0;
+    border-bottom: 2px solid var(--ink);
   }
 }
 
 // 그래프(오른쪽 사이드바) 캔버스 테두리
 .page > #quartz-body .sidebar.right .graph > .graph-outer {
-  border-color: var(--rule);
-  background: var(--card);
+  border-color: var(--ink);
+  border-radius: 0;
+  background: transparent;
 }
