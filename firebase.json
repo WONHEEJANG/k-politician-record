@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "site": "k-politician-record",
+    "public": "public",
+    "ignore": ["firebase.json", ".firebaserc", "**/.*", "**/node_modules/**"],
+    "cleanUrls": true,
+    "headers": [
+      {
+        "source": "**/*.@(js|css|woff|woff2|png|jpg|jpeg|svg|ico)",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+      }
+    ]
+  }
+}

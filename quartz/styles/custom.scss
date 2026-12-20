@@ -1,0 +1,38 @@
+@use "./base.scss";
+
+// K-Politician Record — custom styles
+//
+// 그래프 색: 인물(초록 계열) · 쟁점(보라 계열) · 발언/비교(회청색=기본 --gray)
+// 특정 정당을 연상시키는 색은 쓰지 않는다.
+:root {
+  --graphPerson: #5b8c7a;
+  --graphTopic: #7b6fa0;
+}
+
+:root[saved-theme="dark"] {
+  --graphPerson: #7fb3a0;
+  --graphTopic: #a99bd0;
+}
+
+// 한국어 본문 가독성
+body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+article {
+  // 직접 인용 callout은 본문보다 조금 크게
+  .callout[data-callout="quote"] {
+    .callout-content {
+      font-size: 1.08rem;
+      line-height: 1.7;
+      font-weight: 500;
+    }
+  }
+}
+
+// 태그 목록·폴더 목록에서 제목이 길어질 때 줄바꿈
+.explorer .folder-container .folder-text,
+.explorer .file .title {
+  overflow-wrap: anywhere;
+}

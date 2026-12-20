@@ -1,0 +1,51 @@
+{
+  "collapse-filter": true,
+  "search": "",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:인물",
+      "color": {
+        "a": 1,
+        "rgb": 5999738
+      }
+    },
+    {
+      "query": "path:쟁점",
+      "color": {
+        "a": 1,
+        "rgb": 8089504
+      }
+    },
+    {
+      "query": "path:발언",
+      "color": {
+        "a": 1,
+        "rgb": 10134450
+      }
+    },
+    {
+      "query": "path:비교",
+      "color": {
+        "a": 1,
+        "rgb": 10134450
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1.15,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": false,
+  "centerStrength": 0.45,
+  "repelStrength": 11,
+  "linkStrength": 0.85,
+  "linkDistance": 140,
+  "scale": 0.9,
+  "close": false
+}
