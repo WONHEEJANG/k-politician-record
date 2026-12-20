@@ -12,9 +12,9 @@ export default (() => {
     externalResources,
     ctx,
   }: QuartzComponentProps) => {
-    const titleSuffix = cfg.pageTitleSuffix ?? ""
-    const title =
-      (fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title) + titleSuffix
+    const rawTitle = (fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title) as string
+    const titleSuffix = rawTitle === cfg.pageTitle ? "" : (cfg.pageTitleSuffix ?? "")
+    const title = rawTitle + titleSuffix
     const description =
       fileData.frontmatter?.socialDescription ??
       fileData.frontmatter?.description ??

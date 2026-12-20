@@ -31,13 +31,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
 SITE_NAME = "K-Politician Record"
-SITE_DESC = "언론 보도에 인용된 국내 주요 정당 정치인의 공개 발언을 원문 그대로 정리한 기록입니다."
-DISCLAIMER = (
-    "이 사이트는 언론 보도에 인용된 공개 발언을 원문 그대로 정리하는 아카이브이며, "
-    "특정 정당·인물을 지지하거나 평가하지 않습니다. 오류·정정은 요청해 주세요."
-)
+SITE_DESC = "여야 주요 정치인 6명의 공개 발언 46개를 언론 보도 원문 그대로 모은 기록."
+DISCLAIMER = "언론 보도에 인용된 공개 발언을 원문 그대로 정리한 아카이브. 오류·정정은 요청해 주세요."
 # 이번 볼트에서 제외할 인물(대통령 관련 내용 전체)
 EXCLUDED_PERSON_IDS = {"lee"}
+
+# 홈 매트릭스의 열 머리글에 쓰는 짧은 쟁점 이름
+TOPIC_COLS = {
+    "judicial": "대법원장 탄핵",
+    "election": "사전투표·선관위",
+    "realestate": "부동산·종부세",
+    "ai": "AI·반도체",
+    "fiscal": "추경·국민배당",
+    "prosecution": "검찰개혁",
+}
+
+# 홈(탐색 화면)이 빌드 시점에 읽는 데이터 파일. build()가 매번 새로 쓴다.
+HOME_DATA_PATH = os.path.join(REPO, "quartz", "components", "home-data.json")
+
+
+def slug_of(sub: str, file_base: str) -> str:
+    """Quartz slugify와 같은 규칙(공백만 '-'로)으로 노트의 URL slug를 만든다."""
+    return sub + "/" + re.sub(r"\s", "-", file_base)
 
 # 화면에 노출하는 인물 순서 — 같은 직책을 여당·야당 번갈아 놓아 비중을 같게 한다.
 PERSON_DISPLAY_ORDER = ["kim", "jang", "hanb", "jeong", "jeongcr", "hanhd"]
@@ -148,6 +163,14 @@ def quote_lines(q: dict) -> list[str]:
     return lines
 
 
+def md_quote_block(lines: list[str], prefix: str = "> ") -> list[str]:
+    """인용 여러 줄을 마크다운 인용문으로. 줄바꿈을 유지하려고 마지막 줄을 뺀 줄 끝에 공백 두 개를 붙인다."""
+    return [
+        prefix + ln + ("  " if i < len(lines) - 1 else "")
+        for i, ln in enumerate(lines)
+    ]
+
+
 def source_md(src: dict) -> str:
     """[언론사 — 제목](URL) 형태의 출처 링크."""
     title = md_escape(src["title"])
@@ -245,14 +268,10 @@ def build(data_path: str, out_dir: str) -> None:
         base = os.path.splitext(quote_file[q["id"]])[0]
         src = q["source"]
         lines = quote_lines(q)
-        callout = ["> [!quote] 직접 인용"] + [f"> {ln}" for ln in lines]
-        connected = [f"인물 {p_wlink(pid)}", f"쟁점 {t_wlink(tid)}"]
-        if q["id"] in cmp_of_quote:
-            cid = cmp_of_quote[q["id"]]
-            connected.append(f"시점별 비교 {c_wlink(cid, '발언 시점별 비교')}")
+        callout = ["> [!quote] 직접 인용"] + md_quote_block(lines)
         front = [
             "---",
-            f"title: {yaml_str(base)}",
+            f"title: {yaml_str(QUOTE_TITLES[q['id']])}",
             f"인물: {yaml_str(p['name'])}",
             f"날짜: {yaml_str(q['date'])}",
             f"쟁점: {yaml_str(t['name'])}",
@@ -264,19 +283,24 @@ def build(data_path: str, out_dir: str) -> None:
             "tags:",
             f"  - {yaml_str('인물/' + p['name'])}",
             f"  - {yaml_str(TOPIC_TAGS[tid])}",
+            "cssclasses:",
+            "  - \"note-quote\"",
             f"description: {yaml_str(' / '.join(lines))}",
             "---",
         ]
         body = [
+            f"**{q['date']}** · {p_wlink(pid)} · {t_wlink(tid)}",
+            "",
             *callout,
             "",
-            f"**기사 맥락** · {q['context']}",
+            q["context"],
             "",
-            f"**출처** · {source_md(src)} · 기사일 {src['date']}",
-            "",
-            "**연결** · " + " · ".join(connected),
-            "",
+            f"**출처** · {source_md(src)} · {src['date']}",
         ]
+        if q["id"] in cmp_of_quote:
+            cid = cmp_of_quote[q["id"]]
+            body += ["", f"**비교** · {c_wlink(cid, '같은 쟁점의 앞선 발언과 뒤따른 발언')}"]
+        body += [""]
         with open(os.path.join(out_dir, "발언", quote_file[q["id"]]), "w", encoding="utf-8") as f:
             f.write("\n".join(front + [""] + body))
 
@@ -297,11 +321,13 @@ def build(data_path: str, out_dir: str) -> None:
             "tags:",
             "  - \"인물\"",
             f"description: {yaml_str(p['role'] + ' ' + p['name'] + '의 발언을 시간순으로 모은 노트')}",
+            "cssclasses:",
+            "  - \"note-person\"",
             "---",
             "",
-            f"**{p['role']}** · {p['note']}",
+            f"**{p['role']}** · {p['note']} · 발언 {len(pqs)}개",
             "",
-            "## 관련 쟁점",
+            "## 쟁점",
             "",
         ]
         for tid in ptids:
@@ -309,20 +335,17 @@ def build(data_path: str, out_dir: str) -> None:
         out.append("")
         if pcids:
             out += [
-                "## 발언 시점별 비교",
-                "",
-                "같은 쟁점에 대해 이 인물이 시기별로 남긴 발언을 원문 인용으로 나란히 둔 노트입니다.",
+                "## 전과 후",
                 "",
             ]
             for cid in pcids:
                 c = C[cid]
-                out.append(f"- {c_wlink(cid, f'{T[c['topic']]['short']} — 발언 시점별 비교')}")
+                out.append(f"- {c_wlink(cid, f'{T[c['topic']]['short']} — 앞선 발언과 뒤따른 발언')}")
             out.append("")
-        out += ["## 발언 (시간순)", "", "오래된 발언부터 차례로 놓았습니다.", ""]
+        out += ["## 발언", "", "*오래된 순*", ""]
         for q in pqs:
             out.append(f"- **{q['date']}** · {quote_wlink(q)} · {t_wlink(q['topic'], T[q['topic']]['short'])}")
-            for ln in quote_lines(q):
-                out.append(f"  > {ln}")
+            out.extend(md_quote_block(quote_lines(q), "  > "))
         out.append("")
         with open(os.path.join(out_dir, "인물", person_file[pid]), "w", encoding="utf-8") as f:
             f.write("\n".join(out))
@@ -338,31 +361,28 @@ def build(data_path: str, out_dir: str) -> None:
             f"약칭: {yaml_str(t['short'])}",
             "tags:",
             "  - \"쟁점\"",
+            "cssclasses:",
+            "  - \"note-topic\"",
             f"description: {yaml_str(t['desc'])}",
             "---",
             "",
             t["desc"],
             "",
-            f"태그: `{TOPIC_TAGS[tid]}`",
-            "",
         ]
         if tcids:
             out += [
-                "## 발언 시점별 비교",
-                "",
-                "같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언을 원문 인용으로 나란히 둔 노트입니다.",
+                "## 전과 후",
                 "",
             ]
             for cid in tcids:
                 c = C[cid]
-                out.append(f"- {c_wlink(cid, f'{P[c['person']]['name']} — 발언 시점별 비교')}")
+                out.append(f"- {c_wlink(cid, f'{P[c['person']]['name']} — 앞선 발언과 뒤따른 발언')}")
             out.append("")
-        out += ["## 시간순 발언", ""]
+        out += ["## 발언", "", "*오래된 순*", ""]
         for q in tqs:
             out.append(f"### {q['date']} · {p_wlink(q['person'])} · {quote_wlink(q)}")
             out.append("")
-            for ln in quote_lines(q):
-                out.append(f"> {ln}")
+            out.extend(md_quote_block(quote_lines(q)))
             out.append("")
             out.append(f"{q['context']} — 출처 {source_md(q['source'])} ({q['source']['date']})")
             out.append("")
@@ -383,30 +403,32 @@ def build(data_path: str, out_dir: str) -> None:
             f"날짜: {yaml_str(earlier['date'] + ' / ' + later['date'])}",
             "tags:",
             "  - \"비교\"",
+            "cssclasses:",
+            "  - \"note-compare\"",
             f"description: {yaml_str('같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언을 원문 인용으로 나란히 둔 노트')}",
             "---",
             "",
-            f"같은 쟁점({t_wlink(tid)})에 대해 {p_wlink(pid)}이 시기별로 남긴 발언을 원문 인용으로 나란히 두었습니다.",
+            f"**{p_wlink(pid)}** · {t_wlink(tid)} · {earlier['date']} → {later['date']}",
             "",
             f"## 앞선 발언 · {earlier['date']}",
             "",
         ]
-        for ln in quote_lines(earlier):
-            out.append(f"> {ln}")
+        out += md_quote_block(quote_lines(earlier))
         out += [
+            "",
+            earlier["context"],
             "",
             f"{quote_wlink(earlier)} · 출처 {source_md(earlier['source'])} ({earlier['source']['date']})",
             "",
             "## 뒤따른 발언 · " + later["date"],
             "",
         ]
-        for ln in quote_lines(later):
-            out.append(f"> {ln}")
+        out += md_quote_block(quote_lines(later))
         out += [
             "",
-            f"{quote_wlink(later)} · 출처 {source_md(later['source'])} ({later['source']['date']})",
+            later["context"],
             "",
-            "*원문 인용과 출처만 나란히 두었습니다. 판단을 대신하지 않습니다.*",
+            f"{quote_wlink(later)} · 출처 {source_md(later['source'])} ({later['source']['date']})",
             "",
         ]
         with open(os.path.join(out_dir, "비교", cmp_file[cid]), "w", encoding="utf-8") as f:
@@ -423,16 +445,7 @@ def build(data_path: str, out_dir: str) -> None:
         "",
         SITE_DESC,
         "",
-        "> [!info] 이 사이트에 대하여",
-        f"> {DISCLAIMER}",
-        "",
-        "## 보는 법",
-        "",
-        "> [!tip] 그래프(맵)·검색·따라가기",
-        "> - **그래프(맵)** — 이 페이지 오른쪽의 그래프에서 펼치기 아이콘을 누르면 전체 그래프가 열립니다. 쟁점과 인물이 큰 허브가 되고, 발언과 시점별 비교 노트가 그 사이를 잇습니다. 옵시디언에서 열면 왼쪽 위 그래프 뷰에서 같은 구조를 색으로 구분해 볼 수 있습니다.",
-        "> - **그래프 색** — 초록은 인물, 보라는 쟁점, 회청색은 발언(시점별 비교 포함)입니다.",
-        "> - **검색** — 왼쪽 위 검색창에서 인물, 쟁점, 발언 문구를 찾을 수 있습니다.",
-        "> - **따라가기** — 인물 노트는 그 인물의 발언을, 쟁점 노트는 한 쟁점의 발언 전체를 오래된 순서로 보여 줍니다. 발언마다 원문 기사 링크가 붙어 있습니다.",
+        f"*자료 기준일: {D['updated']} · 인물 {len(persons)} · 쟁점 {len(topics)} · 발언 {len(quotes)} · 비교 {len(comparisons)}쌍*",
         "",
         "## 쟁점",
         "",
@@ -444,26 +457,11 @@ def build(data_path: str, out_dir: str) -> None:
         home.append(f"- {p_wlink(p['id'])} — {p['role']} · {p['note']}")
     home += [
         "",
-        "## 노트 구조",
+        "## 볼트 안내",
         "",
-        "| 폴더 | 내용 |",
-        "| --- | --- |",
-        "| `인물/` | 인물별 발언 목록과 관련 쟁점 |",
-        "| `쟁점/` | 쟁점 설명, 발언 시점별 비교, 시간순 발언 전체 |",
-        "| `발언/` | 발언 한 건 — 직접 인용, 기사 맥락, 출처, 인물·쟁점 링크 |",
-        "| `비교/` | 같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언(원문 인용) |",
-        "",
-        "발언 노트의 `tags`에는 인물과 쟁점 태그가 붙습니다(예: `인물/김민석`, `쟁점/사법개혁`). 태그를 누르면 같은 태그가 붙은 노트가 모입니다.",
-        "",
-        "## 범례",
-        "",
-        "- **직접 인용**은 기사에 직접 인용된 문구를 원문 그대로 옮긴 것입니다. 발언 전체의 맥락은 출처 기사에서 확인해 주세요.",
-        "- **기사 맥락**은 그 발언이 나온 자리와 상황을 기사에 적힌 대로 한 줄로 옮긴 것입니다.",
-        "- **출처**는 언론사, 기사 제목, 기사 날짜, 원문 URL입니다.",
-        "- 발언 시점별 비교 노트는 같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언의 날짜·원문·출처만 나란히 둡니다.",
-        "- 인물·쟁점·발언·비교 노트는 발언이 늘어날 때마다 같은 형식으로 다시 만들 수 있습니다.",
-        "",
-        f"*자료 기준일: {D['updated']}*",
+        "- `인물/` 인물별 발언 목록 · `쟁점/` 쟁점별 발언과 전과 후 · `발언/` 발언 한 건 · `비교/` 같은 사람·같은 쟁점 앞뒤 발언",
+        "- 옵시디언에서 `content` 폴더를 볼트로 열면 그래프 색 그룹(`.obsidian/graph.json`)이 그대로 적용됩니다.",
+        "- 웹 홈은 Quartz 컴포넌트(`quartz/components/pages/Home.tsx`)로 그리고, 데이터는 이 스크립트가 `quartz/components/home-data.json`에 생성합니다.",
         "",
     ]
     with open(os.path.join(out_dir, "index.md"), "w", encoding="utf-8") as f:
@@ -545,6 +543,89 @@ def build(data_path: str, out_dir: str) -> None:
         link_count += 1
         if m.group(1).strip() not in notes:
             broken.append(("index.md", m.group(1)))
+
+    # ---- 홈 탐색 화면용 데이터 (quartz/components/home-data.json) ----
+    def q_entry(q: dict) -> dict:
+        return {
+            "id": q["id"],
+            "person": q["person"],
+            "topic": q["topic"],
+            "date": q["date"],
+            "lines": quote_lines(q),
+            "context": q["context"],
+            "outlet": q["source"]["outlet"],
+            "sourceTitle": q["source"]["title"],
+            "url": q["source"]["url"],
+            "sourceDate": q["source"]["date"],
+            "title": QUOTE_TITLES[q["id"]],
+            "slug": slug_of("발언", os.path.splitext(quote_file[q["id"]])[0]),
+        }
+
+    person_count = {p["id"]: 0 for p in persons}
+    topic_count = {t["id"]: 0 for t in topics}
+    for q in quotes:
+        person_count[q["person"]] += 1
+        topic_count[q["topic"]] += 1
+
+    def days_between(a: str, b: str) -> int:
+        from datetime import date as _date
+
+        return (_date.fromisoformat(b) - _date.fromisoformat(a)).days
+
+    home_data = {
+        "updated": D["updated"],
+        "siteName": SITE_NAME,
+        "description": SITE_DESC,
+        "disclaimer": DISCLAIMER,
+        "stats": {
+            "quotes": len(quotes),
+            "persons": len(persons),
+            "topics": len(topics),
+            "comparisons": len(comparisons),
+            "sources": len({q["source"]["url"] for q in quotes}),
+        },
+        "persons": [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "role": p["role"],
+                "note": p["note"],
+                "count": person_count[p["id"]],
+                "slug": slug_of("인물", os.path.splitext(person_file[p["id"]])[0]),
+            }
+            for p in persons
+        ],
+        "topics": [
+            {
+                "id": t["id"],
+                "name": t["name"],
+                "short": t["short"],
+                "col": TOPIC_COLS.get(t["id"], t["short"]),
+                "desc": t["desc"],
+                "count": topic_count[t["id"]],
+                "slug": slug_of("쟁점", os.path.splitext(topic_file[t["id"]])[0]),
+            }
+            for t in topics
+        ],
+        "quotes": [q_entry(q) for q in quotes],
+        "comparisons": [
+            {
+                "id": c["id"],
+                "person": c["person"],
+                "topic": c["topic"],
+                "earlier": q_entry(Q[c["earlierId"]]),
+                "later": q_entry(Q[c["laterId"]]),
+                "gapDays": days_between(Q[c["earlierId"]]["date"], Q[c["laterId"]]["date"]),
+                "slug": slug_of("비교", os.path.splitext(cmp_file[c["id"]])[0]),
+            }
+            for c in comparisons
+        ],
+    }
+    os.makedirs(os.path.dirname(HOME_DATA_PATH), exist_ok=True)
+    with open(HOME_DATA_PATH, "w", encoding="utf-8") as f:
+        json.dump(home_data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print("home data written:", HOME_DATA_PATH)
 
     print("vault written:", out_dir)
     print(

@@ -1,20 +1,16 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
+import TopNav from "./quartz/components/TopNav"
 
-const DISCLAIMER =
-  "이 사이트는 언론 보도에 인용된 공개 발언을 원문 그대로 정리하는 아카이브이며, 특정 정당·인물을 지지하거나 평가하지 않습니다. 오류·정정은 요청해 주세요."
+const DISCLAIMER = "언론 보도에 인용된 공개 발언을 원문 그대로 정리한 아카이브. 오류·정정은 요청해 주세요."
 
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
-  header: [],
+  header: [TopNav()],
   afterBody: [],
   footer: Component.Footer({
     text: DISCLAIMER,
-    links: {
-      "K-Politician Record 홈": "/",
-      "태그 목록": "/tags",
-    },
   }),
 }
 
@@ -26,8 +22,6 @@ export const defaultContentPageLayout: PageLayout = {
       condition: (page) => page.fileData.slug !== "index",
     }),
     Component.ArticleTitle(),
-    Component.ContentMeta(),
-    Component.TagList(),
   ],
   left: [
     Component.PageTitle(),
@@ -39,7 +33,6 @@ export const defaultContentPageLayout: PageLayout = {
           grow: true,
         },
         { Component: Component.Darkmode() },
-        { Component: Component.ReaderMode() },
       ],
     }),
     Component.Explorer({
@@ -59,7 +52,7 @@ export const defaultContentPageLayout: PageLayout = {
 
 // components for pages that display lists of pages  (e.g. tags or folders)
 export const defaultListPageLayout: PageLayout = {
-  beforeBody: [Component.Breadcrumbs(), Component.ArticleTitle(), Component.ContentMeta()],
+  beforeBody: [Component.Breadcrumbs({ rootName: "홈" }), Component.ArticleTitle()],
   left: [
     Component.PageTitle(),
     Component.MobileOnly(Component.Spacer()),

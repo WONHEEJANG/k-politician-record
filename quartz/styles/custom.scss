@@ -1,38 +1,602 @@
 @use "./base.scss";
 
-// K-Politician Record — custom styles
-//
-// 그래프 색: 인물(초록 계열) · 쟁점(보라 계열) · 발언/비교(회청색=기본 --gray)
-// 특정 정당을 연상시키는 색은 쓰지 않는다.
+// ─────────────────────────────────────────────────────────
+// K-Politician Record — 인쇄 기록물 무드(종이·잉크·황동)
+// 그래프 구분색: 인물(초록 계열) · 쟁점(보라 계열) · 발언(회청색)
+// 특정 정당을 연상시키는 색(빨강·파랑)은 쓰지 않는다.
+// ─────────────────────────────────────────────────────────
+
 :root {
+  --paper: #f2ecdf;
+  --paper-2: #e8e0cf;
+  --card: #f8f3e8;
+  --card-2: #efe7d6;
+  --ink: #171511;
+  --ink-2: #3b372e;
+  --ink-3: #6c6557;
+  --rule: #d7cdb8;
+  --rule-strong: #b9ad94;
+  --brass: #8a6f3f;
+  --brass-ink: #5b4a2b;
+  --serif: "Noto Serif KR", "Nanum Myeongjo", Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --graphPerson: #5b8c7a;
   --graphTopic: #7b6fa0;
+  --gQuote: #8d95a3;
+  --person-ink: #33604f;
+  --topic-ink: #564a80;
+  --tint-person: rgba(91, 140, 122, 0.14);
+  --tint-topic: rgba(123, 111, 160, 0.14);
+  --dot-ink: #f8f4ea;
+  --shadow: 0 1px 0 rgba(23, 21, 17, 0.05), 0 18px 40px -28px rgba(23, 21, 17, 0.45);
 }
 
 :root[saved-theme="dark"] {
+  --paper: #121110;
+  --paper-2: #1a1816;
+  --card: #1b1916;
+  --card-2: #24211c;
+  --ink: #f2ecdf;
+  --ink-2: #d6cfbf;
+  --ink-3: #9d9483;
+  --rule: #2d2923;
+  --rule-strong: #443e35;
+  --brass: #cdb27c;
+  --brass-ink: #e6d3a4;
   --graphPerson: #7fb3a0;
   --graphTopic: #a99bd0;
+  --gQuote: #8f98a8;
+  --person-ink: #9ccab8;
+  --topic-ink: #c6b9ea;
+  --tint-person: rgba(127, 179, 160, 0.18);
+  --tint-topic: rgba(169, 155, 208, 0.18);
+  --dot-ink: #15130f;
+  --shadow: none;
 }
 
 // 한국어 본문 가독성
 body {
   word-break: keep-all;
   overflow-wrap: anywhere;
+  background-color: var(--paper);
 }
 
-article {
-  // 직접 인용 callout은 본문보다 조금 크게
-  .callout[data-callout="quote"] {
-    .callout-content {
-      font-size: 1.08rem;
-      line-height: 1.7;
-      font-weight: 500;
+// ── 홈(index)은 탐색 화면이므로 Quartz 기본 3단 레이아웃을 걷어낸다 ──
+body[data-slug="index"] {
+  .page {
+    max-width: none;
+  }
+
+  .page > #quartz-body {
+    display: block;
+    padding: 0;
+    row-gap: 0;
+    column-gap: 0;
+  }
+
+  .left.sidebar,
+  .right.sidebar,
+  .page-header {
+    display: none !important;
+  }
+
+  .center {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+
+  .center > article {
+    max-width: 100%;
+  }
+
+  .center > hr {
+    display: none;
+  }
+
+  footer {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.5rem 2.5rem;
+    opacity: 1;
+    margin-bottom: 0;
+  }
+
+  footer .footer-text {
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--ink-3);
+    margin-bottom: 0;
+  }
+
+  footer ul {
+    display: none;
+  }
+
+  footer .footer-credit {
+    display: none;
+  }
+}
+
+// ── 노트 페이지 공통 ─────────────────────────────────────
+footer {
+  opacity: 0.85;
+
+  & .footer-text {
+    font-size: 0.8rem;
+    color: var(--ink-3);
+    line-height: 1.65;
+  }
+
+  & .footer-credit {
+    display: none;
+  }
+
+  & ul {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    margin-top: 0.4rem;
+    gap: 1rem 1.2rem;
+
+    &:empty {
+      display: none;
     }
   }
 }
 
-// 태그 목록·폴더 목록에서 제목이 길어질 때 줄바꿈
-.explorer .folder-container .folder-text,
-.explorer .file .title {
-  overflow-wrap: anywhere;
+// 노트 위쪽 같은 내비게이션
+.site-topnav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 0.65rem 0.45rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(8px);
+  margin-bottom: 1.6rem;
+  font-size: 0.85rem;
+
+  a {
+    color: var(--ink-2);
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+
+  .stn-brand {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    white-space: nowrap;
+
+    span {
+      color: var(--brass);
+    }
+  }
+
+  .stn-links {
+    display: flex;
+    gap: 0.15rem;
+    margin-left: auto;
+
+    a {
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+
+      &:hover {
+        background: var(--card-2);
+      }
+    }
+  }
+
+  .stn-home {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--brass-ink);
+    border-left: 1px solid var(--rule);
+    padding-left: 0.85rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 800px) {
+  .site-topnav {
+    .stn-links {
+      display: none;
+    }
+    .stn-home {
+      margin-left: auto;
+    }
+  }
+}
+
+.breadcrumb-container {
+  font-family: var(--mono);
+  font-size: 0.72rem !important;
+  letter-spacing: 0.02em;
+  color: var(--ink-3) !important;
+
+  a {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+
+  .breadcrumb-element p {
+    color: var(--ink-3);
+  }
+}
+
+// 왼쪽 사이드바 — 문서 목록보다 가볍게
+.page > #quartz-body .sidebar.left {
+  padding-top: 2.6rem;
+
+  .page-title {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: 1.42rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+  }
+
+  .search-button {
+    border: 1px solid var(--rule);
+    background: var(--card);
+    border-radius: 999px;
+    color: var(--ink-3);
+    font-size: 0.82rem;
+
+    &:hover {
+      border-color: var(--rule-strong);
+    }
+  }
+
+  .explorer {
+    font-size: 0.88rem;
+
+    .folder-title,
+    .folder-container .folder-text {
+      color: var(--ink-2);
+    }
+
+    .file .title a,
+    .folder-container .folder-text a {
+      color: var(--ink-2);
+    }
+
+    button.explorer-toggle {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+    }
+  }
+}
+
+.page > #quartz-body .page-header {
+  margin-top: 2rem;
+}
+
+article {
+  // 헤딩 — 문서 말투 대신 기록물 제목
+  & > h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.35rem;
+    margin-top: 2.2rem;
+    letter-spacing: -0.005em;
+  }
+
+  h3 {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--ink-3);
+    margin-top: 1.6rem;
+  }
+
+  p,
+  li {
+    color: var(--ink-2);
+    line-height: 1.75;
+  }
+
+  strong {
+    color: var(--ink);
+  }
+
+  // 내부 링크(위키링크)는 남색 상자 대신 잉크 밑줄로
+  a.internal {
+    background-color: transparent;
+    padding: 0;
+    border-radius: 0;
+    color: var(--brass-ink);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px dotted color-mix(in srgb, var(--brass) 55%, transparent);
+    line-height: inherit;
+
+    &:hover {
+      color: var(--brass);
+      border-bottom-style: solid;
+      background-color: transparent;
+    }
+
+    &.tag-link::before {
+      content: "#";
+      opacity: 0.6;
+    }
+  }
+
+  a.external {
+    color: var(--brass-ink);
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--brass) 35%, transparent);
+    font-weight: 500;
+    word-break: break-word;
+
+    &:hover {
+      color: var(--brass);
+      border-bottom-color: var(--brass);
+    }
+
+    .external-icon path {
+      fill: var(--brass-ink);
+    }
+  }
+
+  blockquote {
+    margin: 1rem 0;
+    padding: 0.15rem 0 0.15rem 1.1rem;
+    border-left: 2px solid var(--rule-strong);
+    font-family: var(--serif);
+    font-size: 1.18rem;
+    line-height: 1.72;
+    color: var(--ink);
+
+    p {
+      color: inherit;
+    }
+  }
+
+  hr {
+    border-color: var(--rule);
+  }
+}
+
+// ── 발언 노트 ─────────────────────────────────────────────
+article.note-quote {
+  position: relative;
+
+  // 날짜 · 인물 · 쟁점 줄
+  & > p:first-of-type {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    margin: 0.4rem 0 1.6rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--rule);
+
+    strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+  }
+
+  // 직접 인용 callout을 큰 세리프 인용문으로
+  .callout[data-callout="quote"] {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 0 1.8rem !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+
+    &::before {
+      content: "“";
+      display: block;
+      font-family: var(--serif);
+      font-size: 5.2rem;
+      line-height: 0.6;
+      height: 2.2rem;
+      color: var(--brass);
+      opacity: 0.55;
+    }
+
+    .callout-title {
+      display: none;
+    }
+
+    .callout-content {
+      display: block;
+      font-family: var(--serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.25rem);
+      line-height: 1.55;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      overflow: visible;
+
+      p {
+        margin: 0;
+        color: inherit;
+        font: inherit;
+        line-height: inherit;
+      }
+    }
+  }
+
+  & > p {
+    font-size: 0.98rem;
+    color: var(--ink-2);
+  }
+
+  // "출처 ·" / "비교 ·" 라벨
+  & > p strong {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--brass);
+    margin-right: 0.35rem;
+    vertical-align: 1px;
+  }
+
+  & > p:last-child {
+    margin-top: 1.6rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.92rem;
+  }
+}
+
+// ── 비교 노트 ─────────────────────────────────────────────
+article.note-compare {
+  & > p:first-of-type {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--ink-3);
+    margin: 0.4rem 0 1.4rem;
+  }
+
+  h2 {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--brass);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.5rem;
+    margin-top: 2.4rem;
+  }
+
+  blockquote {
+    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+    font-weight: 700;
+    line-height: 1.55;
+    border-left: 3px solid var(--rule-strong);
+    padding-left: 1.25rem;
+    margin: 1rem 0 0.9rem;
+  }
+
+  & > p:not(:first-of-type) {
+    color: var(--ink-3);
+    font-size: 0.93rem;
+  }
+
+  & > p:has(a.external) {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.7;
+    color: var(--ink-3);
+    padding-bottom: 0.4rem;
+  }
+}
+
+// ── 쟁점 · 인물 노트 ─────────────────────────────────────
+article.note-topic,
+article.note-person {
+  & > p:first-of-type {
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    line-height: 1.7;
+    color: var(--ink-2);
+    margin: 0.4rem 0 1.2rem;
+  }
+
+  h3 {
+    border-top: 1px solid var(--rule);
+    padding-top: 1rem;
+    margin-top: 1.7rem;
+    margin-bottom: 0.55rem;
+  }
+
+  blockquote {
+    border: 0;
+    padding: 0;
+    margin: 0.3rem 0 0.6rem;
+    font-size: 1.24rem;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+}
+
+article.note-person {
+  & > p:first-of-type strong {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--brass);
+    margin-right: 0.4rem;
+  }
+
+  h3 {
+    border-top: 0;
+    padding-top: 0;
+    margin-top: 1.4rem;
+    margin-bottom: 0.15rem;
+    font-family: var(--serif);
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0;
+  }
+
+  li blockquote {
+    font-family: var(--serif);
+    font-size: 1.03rem;
+    font-weight: 500;
+    line-height: 1.6;
+    border-left: 2px solid var(--rule);
+    padding-left: 0.85rem;
+    margin: 0.35rem 0 0.7rem;
+  }
+}
+
+// 태그 페이지·폴더 페이지 목록
+.page > #quartz-body .section {
+  ul.section-ul li {
+    border-color: var(--rule);
+  }
+}
+
+// 검색 모달을 종이·잉크 무드에 맞추기
+.search-layout {
+  .search-container input,
+  .search-bar {
+    background: var(--card) !important;
+    color: var(--ink) !important;
+    border-radius: 999px;
+  }
+}
+
+// 그래프(오른쪽 사이드바) 캔버스 테두리
+.page > #quartz-body .sidebar.right .graph > .graph-outer {
+  border-color: var(--rule);
+  background: var(--card);
 }

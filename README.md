@@ -1,32 +1,46 @@
 # K-Politician Record
 
-언론 보도에 인용된 국내 주요 정당 정치인의 공개 발언을 **원문 그대로** 정리한 공개 아카이브입니다.
+언론 보도에 인용된 국내 주요 정당 정치인의 공개 발언을 **원문 그대로** 정리한 공개 기록.
 옵시디언 볼트(`content/`)와 Quartz 4 정적 사이트가 한 저장소에 들어 있습니다.
 
 - 공개 주소: <https://k-politician-record.web.app>
 - 호스팅: Firebase Hosting — 프로젝트 `gen-lang-client-0634356974`, 사이트 `k-politician-record`
 - 저장소: 비공개 GitHub 저장소 (볼트·소스 보관용)
 
-> 이 사이트는 언론 보도에 인용된 공개 발언을 원문 그대로 정리하는 아카이브이며, 특정 정당·인물을 지지하거나 평가하지 않습니다. 오류·정정은 요청해 주세요.
+> 언론 보도에 인용된 공개 발언을 원문 그대로 정리한 아카이브. 오류·정정은 요청해 주세요.
 
 ## 구성
 
 | 경로 | 내용 |
 | --- | --- |
-| `content/` | **옵시디언 볼트이자 Quartz 콘텐츠 폴더** |
-| `content/index.md` | 홈 — 안내, 쟁점·인물 인덱스, 범례 |
-| `content/인물/` | 인물 노트 6개 — 역할, 관련 쟁점, 발언 목록(시간순) |
-| `content/쟁점/` | 쟁점 노트 6개 — 설명, 발언 시점별 비교, 시간순 발언 전체 |
-| `content/발언/` | 발언 노트 46개 — 직접 인용, 기사 맥락, 출처, 인물·쟁점 링크 |
-| `content/비교/` | 발언 시점별 비교 노트 6개 — 같은 쟁점의 시기별 원문 인용 |
-| `content/.obsidian/` | 옵시디언 설정(그래프 색 그룹 `graph.json` 등) |
-| `data/quotes.json` | 볼트를 만드는 원본 데이터(기존 미니앱 `data.json`과 같은 형식) |
-| `scripts/build_vault.py` | `data/quotes.json` → `content/` 옵시디언 볼트 생성 스크립트 |
-| `quartz/` | Quartz 4.5.2 소스 (MIT, <https://github.com/jackyzha0/quartz>) |
-| `quartz.config.ts`, `quartz.layout.ts` | 사이트 설정(한국어, 날짜, 그래프, 검색, 백링크, 푸터 면책 문구) |
+| `content/` | **옵시디언 볼트이자 Quartz 콘텐츠 폴더** — 인물 6 · 쟁점 6 · 발언 46 · 비교 6 · 홈 1 = 65노트 |
+| `data/quotes.json` | 원본 데이터(인물·쟁점·발언·비교) |
+| `scripts/build_vault.py` | `data/quotes.json` → `content/` 볼트 + `quartz/components/home-data.json` 생성 |
+| `quartz/components/pages/Home.tsx` | **홈 탐색 화면**(커스텀 컴포넌트). `Content.tsx`가 slug `index`일 때 렌더 |
+| `quartz/components/scripts/home.inline.ts` | 홈 인터랙션(매트릭스·타임라인·검색·전과 후·지도) |
+| `quartz/components/styles/home.scss` | 홈 전용 스타일 |
+| `quartz/components/TopNav.tsx` | 노트 페이지 상단 공통 내비게이션 |
+| `quartz/styles/custom.scss` | 종이·잉크 팔레트, 노트 페이지(발언·비교·쟁점·인물) 타이포 |
+| `quartz.config.ts`, `quartz.layout.ts` | 사이트 설정(폰트·색·그래프·검색·푸터 면책 한 줄) |
 | `firebase.json`, `.firebaserc` | Firebase Hosting 배포 설정 |
 
-노트 65개 = 홈 1 + 인물 6 + 쟁점 6 + 발언 46 + 비교 6.
+## 홈 탐색 화면
+
+홈(`/`)은 Quartz 기본 아티클 대신 `Home.tsx`가 그리는 탐색 화면입니다. 데이터는 빌드 시점에
+`quartz/components/home-data.json`으로 생성되어 SSR HTML에 그대로 실리고, 같은 JSON으로 클라이언트
+인터랙션이 동작합니다.
+
+1. **상단 바** — 구역 이동, 검색(상시 노출, `/` 키), 다크/라이트 전환
+2. **히어로** — 마스트헤드, 최신 발언 카드, 숫자 요약(발언 46 · 인물 6 · 쟁점 6 · 전과 후 6 · 출처 기사 43)
+3. **인물 × 쟁점 매트릭스** — 6×6, 칸을 누르면 그 칸의 발언이 오른쪽(모바일은 아래) 패널에 펼쳐지고 타임라인이 필터됨
+4. **발언 타임라인** — 월별 구분, 큰 세리프 직접 인용 카드, 인물·쟁점 칩, 검색 필터, 최신 발언 강조
+5. **전과 후** — 비교 6쌍을 탭으로 골라 앞선 발언 ↔ 뒤따른 발언을 날짜 간격과 함께 나란히
+6. **말의 지도** — SVG + d3-force 지도. 쟁점(보라)·인물(초록) 허브와 발언(회청) 노드, 클릭 시 패널, 드래그,
+   발언 노드 끄기, 크게 보기(Esc 닫기)
+7. **랜덤 발언** — 히어로 카드에서 무작위 발언 교체
+
+노트 페이지(발언·인물·쟁점·비교)는 같은 상단 내비게이션과 종이·잉크 톤을 쓰며, 발언 노트는 제목을
+짧은 표제로 보여 주고 직접 인용을 큰 세리프로 띄웁니다.
 
 ### 범위(제외)
 
@@ -38,36 +52,32 @@
 ### 중립 원칙
 
 - 기사에 직접 인용된 문구만 원문 그대로 싣고, 수정·축약하지 않습니다.
-- 평가·전망·해석을 덧붙이지 않습니다. 비교 노트는 날짜·원문·출처만 나란히 두고 "판단을 대신하지 않습니다" 한 줄만 붙입니다.
+- 평가·전망·해석을 덧붙이지 않습니다. 비교는 날짜·원문·기사 맥락·출처만 나란히 둡니다.
 - 여당·야당은 같은 형식·비중·색으로 다룹니다. 인물 순서는 같은 직책을 번갈아 놓았습니다.
-- 그래프 색은 인물(초록 계열) · 쟁점(보라 계열) · 발언/비교(회청색) 세 가지 구분만 씁니다.
+- 색은 인물(초록 계열) · 쟁점(보라 계열) · 발언(회청색) 세 가지 구분만 씁니다. 특정 정당 연상 색은 쓰지 않습니다.
 
 ## 옵시디언에서 열기
 
 이 저장소를 클론한 뒤 옵시디언에서 **`content` 폴더를 볼트로 열기** 하면 됩니다.
 `content/.obsidian/graph.json`에 그래프 색 그룹이 들어 있어 그래프 뷰에서 인물·쟁점·발언·비교가 색으로 구분됩니다.
+웹 홈은 같은 데이터로 만든 탐색 화면이고, 볼트 노트 자체는 Quartz가 그대로 페이지로 빌드합니다.
 
 ## 데이터 갱신·재빌드
 
 ```bash
-# 1) 원본 데이터를 data/quotes.json에 반영한 뒤 볼트 재생성
+# 1) 원본 데이터를 data/quotes.json에 반영한 뒤 볼트 + 홈 데이터 재생성
 python3 scripts/build_vault.py
 
 # 2) Quartz 정적 사이트 빌드 (Node 22+, 의존성은 npm install)
 npx quartz build            # → public/
 
 # 3) Firebase Hosting 배포
-firebase deploy --only hosting:k-politician-record --project gen-lang-client-0634356974
+npx firebase deploy --only hosting:k-politician-record --project gen-lang-client-0634356974
 ```
 
-발언이 늘어나면 `scripts/build_vault.py`의 `QUOTE_TITLES`에 발언 ID별 짧은 제목만 추가하면 됩니다.
-파일명 충돌, 깨진 위키링크가 있으면 스크립트가 즉시 멈추고 알려 줍니다.
-
-## 사이트 기능
-
-- 전역 그래프 뷰(오른쪽 그래프에서 펼치기) — 인물·쟁점 허브 중심, 검색·백링크·목차·태그 페이지
-- 한국어 UI/날짜(`ko-KR`), 다크·라이트 모드, 반응형
-- 홈·모든 노트 아래에 고정 면책 문구
+- 발언이 늘어나면 `scripts/build_vault.py`의 `QUOTE_TITLES`에 발언 ID별 짧은 제목만 추가하면 됩니다.
+- 파일명 충돌, 깨진 위키링크가 있으면 스크립트가 즉시 멈추고 알려 줍니다.
+- `quartz/components/home-data.json`은 생성 파일이지만 저장소에 함께 커밋해 `npx quartz build`만으로도 빌드되게 둡니다.
 
 ## 라이선스
 
