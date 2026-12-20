@@ -87,7 +87,70 @@ function initHome() {
 
   const latestDate = D.quotes.reduce((m, q) => (q.date > m ? q.date : m), "")
   const latestQuote = D.quotes.find((q) => q.date === latestDate)!
-  const state = { person: "", topic: "", query: "" }
+  const state = { person: "", topic: "", query: "", month: "" }
+
+  // URL 쿼리("?p=김민석&t=추경&m=2026-12&q=…")로 필터 상태를 공유한다.
+  const decodeParam = (s: string) => {
+    try {
+      return decodeURIComponent(s.replace(/\+/g, " "))
+    } catch {
+      return s
+    }
+  }
+  const norm = (s: string) => s.replace(/[\s·ㆍ\-]/g, "").toLowerCase()
+  function matchPerson(raw: string): string {
+    const v = norm(raw)
+    if (!v) return ""
+    const hit = D.persons.find(
+      (p) => norm(p.id) === v || norm(p.name) === v || norm(p.name).includes(v) || norm(p.role).includes(v),
+    )
+    return hit ? hit.id : ""
+  }
+  function matchTopic(raw: string): string {
+    const v = norm(raw)
+    if (!v) return ""
+    const hit = D.topics.find(
+      (t) =>
+        norm(t.id) === v ||
+        norm(t.short) === v ||
+        norm(t.col) === v ||
+        norm(t.name) === v ||
+        norm(t.col).includes(v) ||
+        norm(t.short).includes(v) ||
+        norm(t.name).includes(v),
+    )
+    return hit ? hit.id : ""
+  }
+  function readURLState() {
+    try {
+      const sp = new URLSearchParams(window.location.search)
+      const p = sp.get("p") || ""
+      const t = sp.get("t") || ""
+      const m = sp.get("m") || ""
+      const q = sp.get("q") || ""
+      if (p) state.person = matchPerson(decodeParam(p))
+      if (t) state.topic = matchTopic(decodeParam(t))
+      if (/^\d{4}-\d{2}$/.test(m)) state.month = m
+      if (q) state.query = decodeParam(q)
+      if (searchInput && state.query) searchInput.value = state.query
+    } catch {
+      /* URLSearchParams를 쓸 수 없는 환경은 무시 */
+    }
+  }
+  function syncURL() {
+    try {
+      const sp = new URLSearchParams()
+      if (state.person) sp.set("p", P[state.person].name)
+      if (state.topic) sp.set("t", T[state.topic].short)
+      if (state.month) sp.set("m", state.month)
+      if (state.query.trim()) sp.set("q", state.query.trim())
+      const qs = sp.toString()
+      const next = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash
+      window.history.replaceState(null, "", next)
+    } catch {
+      /* 무시 */
+    }
+  }
 
   const on = (
     el: Element | null | undefined,
@@ -135,6 +198,7 @@ function initHome() {
       .filter((q) => {
         if (state.person && q.person !== state.person) return false
         if (state.topic && q.topic !== state.topic) return false
+        if (state.month && !q.date.startsWith(state.month)) return false
         if (!words.length) return true
         const p = P[q.person]
         const t = T[q.topic]
@@ -190,6 +254,7 @@ function initHome() {
       const bits: string[] = []
       if (state.person) bits.push(P[state.person].name)
       if (state.topic) bits.push(T[state.topic].col)
+      if (state.month) bits.push(`${state.month.slice(0, 4)}년 ${Number(state.month.slice(5, 7))}월`)
       if (state.query.trim()) bits.push(`“${state.query.trim()}”`)
       tlStatusText.textContent = bits.length ? `${bits.join(" · ")} · 최신순` : "전체 기간 · 최신순"
     }
@@ -249,20 +314,26 @@ function initHome() {
       el.classList.toggle("sel", sel)
       el.classList.toggle("dim", dim)
     })
-    if (tlReset) tlReset.hidden = !(state.person || state.topic || state.query.trim())
+    if (tlReset) tlReset.hidden = !(state.person || state.topic || state.query.trim() || state.month)
     if (searchClear) (searchClear as HTMLElement).hidden = !(searchInput && searchInput.value)
+    document.querySelectorAll<HTMLElement>("#tl-heat .heat-cell").forEach((el) => {
+      el.classList.toggle("active", el.dataset.month === state.month)
+      el.classList.toggle("dim", !!state.month && el.dataset.month !== state.month)
+    })
   }
 
   function applyAll() {
     renderTimeline()
     updateUI()
     renderPanel()
+    syncURL()
   }
 
   function resetFilters() {
     state.person = ""
     state.topic = ""
     state.query = ""
+    state.month = ""
     if (searchInput) searchInput.value = ""
     applyAll()
   }
@@ -336,6 +407,17 @@ function initHome() {
 
   on(tlReset, "click", () => resetFilters())
 
+  /* ───────────────────────── 월별 히트 스트립 ───────────────────────── */
+
+  const heatStrip = document.getElementById("tl-heat")
+  on(heatStrip, "click", (e) => {
+    const cell = (e.target as HTMLElement).closest(".heat-cell") as HTMLElement | null
+    if (!cell) return
+    const mk = cell.dataset.month || ""
+    state.month = state.month === mk ? "" : mk
+    applyAll()
+  })
+
   /* ───────────────────────── 검색 ───────────────────────── */
 
   let searchTimer: number | undefined
@@ -345,6 +427,7 @@ function initHome() {
       state.query = searchInput ? searchInput.value : ""
       renderTimeline()
       updateUI()
+      syncURL()
     }, 110)
   })
   on(searchInput, "keydown", (e: KeyboardEvent) => {
@@ -357,6 +440,7 @@ function initHome() {
         state.query = ""
         renderTimeline()
         updateUI()
+        syncURL()
         searchInput.blur()
       }
     }
@@ -369,6 +453,7 @@ function initHome() {
     state.query = ""
     renderTimeline()
     updateUI()
+    syncURL()
   })
 
   const isTyping = (target: EventTarget | null) => {
@@ -856,8 +941,9 @@ function initHome() {
     graphReset()
   }
 
-  // 첫 상태 맞춤 (SSR과 같지만 검색 지우기 버튼·칩 상태를 확실히)
-  updateUI()
+  // 첫 상태 맞춤 — URL에 담긴 필터(?p=…&t=…&m=…&q=…)가 있으면 그대로 적용한다.
+  readURLState()
+  applyAll()
 }
 
 document.addEventListener("nav", initHome)

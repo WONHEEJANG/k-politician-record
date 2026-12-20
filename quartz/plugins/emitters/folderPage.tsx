@@ -16,6 +16,7 @@ import {
 } from "../../util/path"
 import { defaultListPageLayout, sharedPageComponents } from "../../../quartz.layout"
 import { FolderContent } from "../../components"
+import { PeopleIndex, TopicsIndex } from "../../components/pages/CollectionIndex"
 import { write } from "./helpers"
 import { i18n, TRANSLATIONS } from "../../i18n"
 import { BuildCtx } from "../../util/ctx"
@@ -49,7 +50,18 @@ async function* processFolderInfo(
       allFiles,
     }
 
-    const content = renderPage(cfg, slug, componentData, opts, externalResources)
+    const content = renderPage(
+      cfg,
+      slug,
+      componentData,
+      // 인물·쟁점 폴더 페이지는 홈과 같은 톤의 카드 인덱스로 그린다.
+      folder === "인물"
+        ? { ...opts, pageBody: PeopleIndex }
+        : folder === "쟁점"
+          ? { ...opts, pageBody: TopicsIndex }
+          : opts,
+      externalResources,
+    )
     yield write({
       ctx,
       content,
@@ -65,13 +77,17 @@ function computeFolderInfo(
   locale: keyof typeof TRANSLATIONS,
 ): Record<SimpleSlug, ProcessedContent> {
   // Create default folder descriptions
+  const customTitles: Record<string, string> = {
+    "인물": "인물별 발언 기록",
+    "쟁점": "쟁점별 발언 기록",
+  }
   const folderInfo: Record<SimpleSlug, ProcessedContent> = Object.fromEntries(
     [...folders].map((folder) => [
       folder,
       defaultProcessedContent({
         slug: joinSegments(folder, "index") as FullSlug,
         frontmatter: {
-          title: `${i18n(locale).pages.folderContent.folder}: ${folder}`,
+          title: customTitles[folder] ?? `${i18n(locale).pages.folderContent.folder}: ${folder}`,
           tags: [],
         },
       }),
@@ -122,6 +138,8 @@ export const FolderPage: QuartzEmitterPlugin<Partial<FolderPageOptions>> = (user
         ...header,
         ...beforeBody,
         pageBody,
+        PeopleIndex,
+        TopicsIndex,
         ...afterBody,
         ...left,
         ...right,

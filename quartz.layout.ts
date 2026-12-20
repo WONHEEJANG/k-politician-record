@@ -52,7 +52,14 @@ export const defaultContentPageLayout: PageLayout = {
 
 // components for pages that display lists of pages  (e.g. tags or folders)
 export const defaultListPageLayout: PageLayout = {
-  beforeBody: [Component.Breadcrumbs({ rootName: "홈" }), Component.ArticleTitle()],
+  beforeBody: [
+    Component.Breadcrumbs({ rootName: "홈" }),
+    Component.ConditionalRender({
+      component: Component.ArticleTitle(),
+      // 인물·쟁점 인덱스는 카드 화면 안에 자체 제목이 있어 Quartz 기본 제목을 숨긴다.
+      condition: (page) => page.fileData.slug !== "인물/index" && page.fileData.slug !== "쟁점/index",
+    }),
+  ],
   left: [
     Component.PageTitle(),
     Component.MobileOnly(Component.Spacer()),

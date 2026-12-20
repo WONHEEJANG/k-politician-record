@@ -152,6 +152,18 @@ const Home: QuartzComponent = () => {
 
   const latestP = persons.find((p) => p.id === latest.person)!
   const latestT = topics.find((t) => t.id === latest.topic)!
+
+  // 월별 발언 수 (히트 스트립용, 오래된 달부터)
+  const monthCount: Record<string, number> = {}
+  for (const q of d.quotes) {
+    const k = q.date.slice(0, 7)
+    monthCount[k] = (monthCount[k] || 0) + 1
+  }
+  const heatMonths = Object.keys(monthCount)
+    .sort()
+    .map((k) => ({ key: k, n: monthCount[k], label: `${Number(k.slice(5, 7))}월` }))
+  const heatMax = Math.max(1, ...heatMonths.map((m) => m.n))
+
   const dataJson = JSON.stringify(d).replace(/</g, "\\u003c")
 
   return (
@@ -210,7 +222,7 @@ const Home: QuartzComponent = () => {
               <span class="ht-wide">RECORD</span>
             </h1>
             <p class="hero-tagline">
-              여야 6명, 46개의 말.
+              여야 {persons.length}명, {d.stats.quotes}개의 말.
               <br />
               <em>언제, 누가, 무엇을 말했나.</em>
             </p>
@@ -379,6 +391,24 @@ const Home: QuartzComponent = () => {
               있습니다.
             </p>
           </div>
+        </div>
+
+        <div class="tl-heat" id="tl-heat" role="group" aria-label="월별 발언 수">
+          {heatMonths.map((m) => (
+            <button
+              type="button"
+              class="heat-cell"
+              data-month={m.key}
+              title={`${m.key.slice(0, 4)}년 ${Number(m.key.slice(5, 7))}월 — 발언 ${m.n}개`}
+              aria-label={`${m.key.slice(0, 4)}년 ${Number(m.key.slice(5, 7))}월 발언 ${m.n}개`}
+            >
+              <span class="heat-bar-wrap">
+                <span class="heat-bar" style={{ height: `${Math.max(12, Math.round((m.n / heatMax) * 100))}%` }} />
+              </span>
+              <span class="heat-n">{m.n}</span>
+              <span class="heat-label">{m.label}</span>
+            </button>
+          ))}
         </div>
 
         <div class="tl-controls">
