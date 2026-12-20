@@ -22,7 +22,7 @@ export const sharedPageComponents: SharedLayout = {
 export const defaultContentPageLayout: PageLayout = {
   beforeBody: [
     Component.ConditionalRender({
-      component: Component.Breadcrumbs(),
+      component: Component.Breadcrumbs({ rootName: "홈" }),
       condition: (page) => page.fileData.slug !== "index",
     }),
     Component.ArticleTitle(),
@@ -50,7 +50,7 @@ export const defaultContentPageLayout: PageLayout = {
   right: [
     Component.Graph({
       localGraph: { showTags: false },
-      globalGraph: { showTags: false },
+      globalGraph: { showTags: false, repelForce: 0.9, linkDistance: 46, scale: 1.05, fontSize: 0.7 },
     }),
     Component.DesktopOnly(Component.TableOfContents()),
     Component.Backlinks(),
@@ -80,7 +80,7 @@ export const defaultListPageLayout: PageLayout = {
   right: [
     Component.Graph({
       localGraph: { showTags: false },
-      globalGraph: { showTags: false },
+      globalGraph: { showTags: false, repelForce: 0.9, linkDistance: 46, scale: 1.05, fontSize: 0.7 },
     }),
   ],
 }
