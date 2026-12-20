@@ -106,7 +106,11 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
 }
 
 function initHome() {
-  if (document.body.dataset.slug !== "index") return
+  const slug = document.body.dataset.slug || ""
+  const PAGE_SLUGS = new Set(["index", "매트릭스", "타임라인", "전과-후", "지도"])
+  if (!PAGE_SLUGS.has(slug)) return
+  const isHome = slug === "index"
+  const isTimeline = slug === "타임라인"
   const dataEl = document.getElementById("home-data")
   if (!dataEl) return
   let D: HomeData
@@ -125,7 +129,10 @@ function initHome() {
   const latestDate = D.quotes.reduce((m, q) => (q.date > m ? q.date : m), "")
   // 오늘의 한 문장 — 데이터의 today(날짜 최신, 같은 날이면 id 큰 순)를 쓴다.
   const latestQuote = D.today || D.quotes.find((q) => q.date === latestDate)!
-  const state = { person: "", topic: "", query: "", from: "", to: "" }
+  const DEFAULT_KEYWORD = (D.topics.find((t) => t.id === "judicial") || D.topics[0]).id
+  // state.topic·person·query·from·to는 타임라인·매트릭스 필터,
+  // state.keyword·open은 5차 홈의 가운데 키워드와 펼침 상태다.
+  const state = { person: "", topic: "", keyword: DEFAULT_KEYWORD, open: false, query: "", from: "", to: "" }
   const FILTER_KEY = "krecord:filters:v1"
   const allMonths = Array.from(new Set(D.quotes.map((q) => q.date.slice(0, 7)))).sort()
   const MONTH_RE = /^\d{4}-\d{2}$/
@@ -175,6 +182,8 @@ function initHome() {
     state.query = ""
     state.from = ""
     state.to = ""
+    state.keyword = DEFAULT_KEYWORD
+    state.open = false
     if (p) state.person = matchPerson(decodeParam(p))
     if (t) state.topic = matchTopic(decodeParam(t))
     if (m) {
@@ -193,6 +202,10 @@ function initHome() {
     }
     if (q) state.query = decodeParam(q)
     if (searchInput) searchInput.value = state.query
+    if (isHome) {
+      state.keyword = state.topic || DEFAULT_KEYWORD
+      state.open = !!state.topic || !!state.person
+    }
   }
   function readURLState() {
     let sp: URLSearchParams | null = null
@@ -216,6 +229,13 @@ function initHome() {
   }
   function currentQueryString(): string {
     const sp = new URLSearchParams()
+    if (isHome) {
+      if (state.open) sp.set("t", T[state.keyword].short)
+      if (state.person) sp.set("p", P[state.person].name)
+      if (state.from && state.to) sp.set("m", state.from === state.to ? state.from : `${state.from}~${state.to}`)
+      if (state.query.trim()) sp.set("q", state.query.trim())
+      return sp.toString()
+    }
     if (state.person) sp.set("p", P[state.person].name)
     if (state.topic) sp.set("t", T[state.topic].short)
     if (state.from && state.to) sp.set("m", state.from === state.to ? state.from : `${state.from}~${state.to}`)
@@ -223,6 +243,8 @@ function initHome() {
     return sp.toString()
   }
   function syncURL() {
+    // 전과 후·말의 지도는 필터 없는 뷰라 주소를 건드리지 않는다.
+    if (slug === "전과-후" || slug === "지도") return
     try {
       const qs = currentQueryString()
       const next = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash
@@ -535,292 +557,287 @@ function initHome() {
     updateRangePreview()
   }
 
-  /* ───────────────────────── 4차 얼굴 맵 ───────────────────────── */
+  /* ───────────────────────── 5차 키워드 중심 홈 ───────────────────────── */
 
-  const FM_W = 1200
-  const FM_H = 700
-  const fmSection = document.getElementById("map")
-  const fmStage = document.getElementById("fm-stage")
-  const fmPanel = document.getElementById("fm-panel")
-  const fmTopicsEl = document.getElementById("fm-topics")
-  const fmSvgD = document.getElementById("fm-svg-d") as unknown as SVGSVGElement | null
-  const nodeWraps = Array.from(document.querySelectorAll<HTMLElement>(".fm-node-wrap"))
-  const edgeById: Record<string, MapEdge> = {}
-  D.map.edges.forEach((e) => (edgeById[e.id] = e))
-  const fmNeighbors: Record<string, Set<string>> = {}
-  D.persons.forEach((p) => (fmNeighbors[p.id] = new Set()))
-  D.map.edges.forEach((e) => {
-    fmNeighbors[e.a].add(e.b)
-    fmNeighbors[e.b].add(e.a)
-  })
+  const kwHome = document.getElementById("kw-home")
+  const kwStage = document.getElementById("kw-stage")
+  const kwCore = document.getElementById("kw-core")
+  const kwWord = document.getElementById("kw-core-word")
+  const kwTopicsEl = document.getElementById("kw-topics")
+  const kwListEl = document.getElementById("kw-list")
+  const kwSearchEl = document.getElementById("kw-search")
+  const kwNodes = Array.from(document.querySelectorAll<HTMLElement>(".kw-node-wrap"))
 
-  const qNewestFirst = (a: Q, b: Q) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1)
-
-  const fmNodePos = (pid: string) => {
-    const w = nodeWraps.find((n) => n.dataset.person === pid)
-    return { x: Number(w?.dataset.x || 0), y: Number(w?.dataset.y || 0) }
+  const splitKeywordHtml = (s: string) => {
+    const parts = s.split("·")
+    return parts
+      .map((part, i) => `<span class="kw-piece">${esc(i < parts.length - 1 ? part + "·" : part)}</span>`)
+      .join("")
   }
 
-  /** 드래그한 노드에 이어진 선과 라벨을 다시 그린다(데스크톱 SVG 좌표 1200×700). */
-  function updateFmLines() {
-    if (!fmSvgD) return
-    fmSvgD.querySelectorAll<SVGLineElement>(".fm-edge").forEach((line) => {
-      const a = fmNodePos(line.dataset.a || "")
-      const b = fmNodePos(line.dataset.b || "")
-      line.setAttribute("x1", a.x.toFixed(1))
-      line.setAttribute("y1", a.y.toFixed(1))
-      line.setAttribute("x2", b.x.toFixed(1))
-      line.setAttribute("y2", b.y.toFixed(1))
-    })
-    fmSvgD.querySelectorAll<SVGGElement>(".fm-elabel").forEach((g) => {
-      const a = fmNodePos(g.dataset.a || "")
-      const b = fmNodePos(g.dataset.b || "")
-      const t = Number(g.dataset.t || 0.5)
-      const o = Number(g.dataset.o || 0)
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const len = Math.hypot(dx, dy) || 1
-      const x = a.x + dx * t + (-dy / len) * o
-      const y = a.y + dy * t + (dx / len) * o
-      g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`)
-    })
+  const kwPreviewLines = (lines: string[]) => lines.map((l) => `<span class="ql">${esc(l)}</span>`).join("")
+
+  const shortRoleText = (p: P) =>
+    p.role
+      .replace(p.party, p.partyShort)
+      .replace(/\s*\(.*\)\s*/g, "")
+      .trim() || p.partyShort
+
+  const qNewestFirst = (a: Q, b: Q) =>
+    a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? 1 : -1
+
+  function kwQuotes(pid: string, tid: string): Q[] {
+    return D.quotes.filter((q) => q.person === pid && q.topic === tid).sort(qNewestFirst)
   }
 
-  function renderMap() {
-    if (!fmSection) return
-    const hasT = !!state.topic
-    const hasP = !!state.person
-    fmSection.classList.toggle("has-topic", hasT)
-    fmSection.classList.toggle("has-person", hasP)
+  function renderKwStage() {
+    if (!kwHome || !kwStage) return
+    const tid = state.keyword
+    const t = T[tid] || D.topics[0]
+    kwHome.dataset.open = state.open ? "true" : "false"
+    kwHome.dataset.keyword = tid
+    kwHome.classList.toggle("is-open", state.open)
+    kwHome.classList.toggle("has-person", !!state.person)
+    if (!state.open && kwStage) kwStage.classList.remove("replay")
 
-    if (fmTopicsEl) {
-      fmTopicsEl.querySelectorAll<HTMLElement>(".fm-chip").forEach((el) => {
-        el.classList.toggle("active", (el.dataset.topic || "") === state.topic)
-        el.setAttribute("aria-pressed", (el.dataset.topic || "") === state.topic ? "true" : "false")
+    if (kwWord && kwWord.textContent !== t.col) kwWord.innerHTML = splitKeywordHtml(t.col)
+    if (kwCore) {
+      kwCore.dataset.topic = tid
+      kwCore.setAttribute("aria-expanded", state.open ? "true" : "false")
+      kwCore.setAttribute("aria-label", `키워드 ${t.col} — ${state.open ? "접기" : "발언 보기"}`)
+    }
+
+    if (kwTopicsEl) {
+      kwTopicsEl.querySelectorAll<HTMLElement>(".kw-chip").forEach((el) => {
+        const cur = (el.dataset.topic || "") === tid
+        el.classList.toggle("is-current", cur)
+        el.setAttribute("aria-pressed", cur ? "true" : "false")
       })
     }
 
-    nodeWraps.forEach((w) => {
+    kwNodes.forEach((w) => {
       const pid = w.dataset.person || ""
       const sel = pid === state.person
-      const nb = hasP && !!state.person && fmNeighbors[pid]?.has(state.person)
       w.classList.toggle("is-sel", sel)
-      w.classList.toggle("is-nb", nb && !sel)
-      const btn = w.querySelector(".fm-node")
-      if (btn) btn.setAttribute("aria-pressed", sel ? "true" : "false")
-      const bub = w.querySelector(".fm-bubble") as HTMLElement | null
+      const qs = kwQuotes(pid, tid)
+      w.classList.toggle("no-quote", qs.length === 0)
+      const btn = w.querySelector(".kw-node")
+      if (btn) {
+        btn.setAttribute("aria-pressed", sel ? "true" : "false")
+        btn.setAttribute(
+          "aria-label",
+          `${P[pid]?.name || ""} ${P[pid]?.role || ""} — ${t.col} 발언 ${qs.length}개 보기`,
+        )
+      }
+      const bub = w.querySelector(".kw-bubble") as HTMLElement | null
       if (bub) {
-        if (hasT && state.topic) {
-          const q = D.quotes.filter((x) => x.person === pid && x.topic === state.topic).sort(qNewestFirst)[0]
-          if (q) {
-            bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}</time><p>${esc(q.lines[0])}</p>`
-            bub.classList.add("show")
-            bub.setAttribute("aria-hidden", "false")
-          }
+        if (state.open && qs.length) {
+          const q = qs[0]
+          bub.innerHTML = `<time datetime="${q.date}">${dotDate(q.date)}</time><p>${esc(q.lines[0])}</p>`
+          bub.classList.add("show")
         } else {
           bub.classList.remove("show")
           bub.innerHTML = ""
-          bub.setAttribute("aria-hidden", "true")
         }
       }
     })
-
-    const edgeOn = (e: MapEdge | undefined) => {
-      if (!e) return false
-      if (hasT) return state.topic === "" || e.topics.includes(state.topic)
-      if (hasP) return e.a === state.person || e.b === state.person
-      return false
-    }
-    fmSection.querySelectorAll<Element>(".fm-edge, .fm-elabel").forEach((el) => {
-      const eid = el.getAttribute("data-edge") || ""
-      el.classList.toggle("on", edgeOn(edgeById[eid]))
-    })
-
-    if (fmPanel) fmPanel.classList.toggle("open", hasP || hasT)
   }
 
-  /* ── 얼굴 맵 옆 패널 ── */
-  const fmQuoteItem = (q: Q, opts: { topic?: boolean; person?: boolean; ctx?: boolean } = {}) => {
-    const t = T[q.topic]
-    const p = P[q.person]
-    return `<article class="fp-q">
-      <div class="fp-q-meta"><time datetime="${q.date}">${dotDate(q.date)}</time>${opts.topic ? `<button type="button" class="mini-chip mini-topic" data-topic="${t.id}">${esc(t.col)}</button>` : ""}${opts.person ? `<button type="button" class="mini-chip mini-person" data-person="${p.id}">${esc(p.name)}</button>` : ""}</div>
-      <blockquote class="fp-q-quote">${q.lines.map((l) => `<span class="ql">${esc(l)}</span>`).join("")}</blockquote>
-      ${opts.ctx ? `<p class="fp-q-ctx">${esc(q.context)}</p>` : ""}
-      <div class="fp-q-foot"><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.outlet)} <span aria-hidden="true">↗</span></a><a href="${noteHref(q.slug)}">발언 노트 →</a></div>
+  function kwQuoteBlock(q: Q): string {
+    return `<article class="kwq" data-id="${q.id}">
+      <div class="kwq-head"><time datetime="${q.date}">${dotDate(q.date)}</time><span class="kwq-outlet">${esc(q.outlet)}</span></div>
+      <blockquote class="kwq-quote">${kwPreviewLines(q.lines)}</blockquote>
+      <p class="kwq-ctx">${esc(q.context)}</p>
+      <div class="kwq-foot"><a href="${esc(q.url)}" target="_blank" rel="noopener">기사 <span aria-hidden="true">↗</span></a><a href="${noteHref(q.slug)}">발언 노트 →</a></div>
     </article>`
   }
 
-  const fmPersonHead = (p: P, right: string) => `<div class="fp-head">
-      <span class="fp-face party-${p.partyClass}"><img src="${p.face}" width="48" height="48" alt="" /></span>
-      <span class="fp-who-block"><b>${esc(p.name)}</b><i>${esc(p.role)}</i></span>
-      ${right}
-    </div>
-    <div class="fp-sub">
-      <span class="fp-party-badge party-${p.partyClass}">${esc(p.party)}</span>
-      <span class="fp-note">${esc(p.note)}</span>
-    </div>
-    <div class="fp-credit-row">
-      <a class="fp-credit" href="${esc(p.photo.page)}" target="_blank" rel="noopener">사진: ${esc(p.photo.author)} · ${esc(p.photo.license)} ↗</a>
-      <a class="fp-credit" href="${noteHref(p.slug)}">${esc(p.name)} 노트 →</a>
-    </div>`
-
-  function renderFmPanel() {
-    if (!fmPanel) return
-    if (state.person && state.topic) {
-      const p = P[state.person]
-      const t = T[state.topic]
-      const qs = D.quotes.filter((q) => q.person === p.id && q.topic === t.id).sort(qNewestFirst)
-      fmPanel.innerHTML =
-        `<button type="button" class="fp-close" data-close="all" aria-label="닫기">×</button>` +
-        `<div class="fp-topic-head"><button type="button" class="mini-chip mini-topic" data-topic="">${esc(t.col)}</button><a href="${noteHref(t.slug)}">쟁점 노트 →</a></div>` +
-        fmPersonHead(p, `<span class="fp-count">발언 ${qs.length}</span>`) +
-        `<div class="fp-list">${qs.map((q) => fmQuoteItem(q, { ctx: true })).join("")}</div>`
-    } else if (state.person) {
-      const p = P[state.person]
-      const qs = D.quotes.filter((q) => q.person === p.id).sort(qNewestFirst)
-      fmPanel.innerHTML =
-        `<button type="button" class="fp-close" data-close="all" aria-label="닫기">×</button>` +
-        fmPersonHead(p, `<span class="fp-count">발언 ${qs.length}</span>`) +
-        `<div class="fp-list">${qs.map((q) => fmQuoteItem(q, { topic: true })).join("")}</div>`
-    } else if (state.topic) {
-      const t = T[state.topic]
-      const blocks = D.persons
-        .map((p) => {
-          const qs = D.quotes.filter((q) => q.person === p.id && q.topic === t.id).sort(qNewestFirst)
-          return `<div class="fp-person-block">
-            <div class="fp-pb-head"><button type="button" class="fp-pb-who" data-person="${p.id}"><span class="fp-face sm party-${p.partyClass}"><img src="${p.face}" width="30" height="30" alt="" /></span><b>${esc(p.name)}</b><i>${esc(p.role)}</i></button><span class="fp-count">${qs.length}</span></div>
-            ${qs.map((q) => fmQuoteItem(q)).join("")}
+  function renderKwList() {
+    if (!kwListEl) return
+    if (!state.open) {
+      kwListEl.hidden = true
+      kwListEl.innerHTML = ""
+      kwListEl.classList.remove("is-open")
+      return
+    }
+    const tid = state.keyword
+    const t = T[tid] || D.topics[0]
+    const blocks = D.persons
+      .map((p) => {
+        const qs = kwQuotes(p.id, tid)
+        if (!qs.length) return ""
+        const latestQ = qs[0]
+        const expanded = state.person === p.id
+        return `<article class="kwp party-${p.partyClass}${expanded ? " is-open" : ""}" data-person="${p.id}" id="kwp-${p.id}">
+          <button type="button" class="kwp-head" data-person="${p.id}" aria-expanded="${expanded ? "true" : "false"}">
+            <span class="kwp-face"><img src="${p.face}" width="96" height="96" alt="" /></span>
+            <span class="kwp-who"><b>${esc(p.name)}</b><i>${esc(shortRoleText(p))}</i></span>
+            <span class="kwp-count">${qs.length}</span>
+            <span class="kwp-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="kwp-latest">
+            <time datetime="${latestQ.date}">${dotDate(latestQ.date)}</time>
+            <blockquote class="kwp-quote">${kwPreviewLines(latestQ.lines)}</blockquote>
+          </div>
+          ${
+            expanded
+              ? `<div class="kwp-more">
+            ${qs.map(kwQuoteBlock).join("")}
+            <div class="kwp-links">
+              <a href="${noteHref(p.slug)}">${esc(p.name)} 노트 →</a>
+              <a href="${noteHref(t.slug)}">${esc(t.col)} 쟁점 노트 →</a>
+            </div>
           </div>`
-        })
-        .join("")
-      fmPanel.innerHTML =
-        `<button type="button" class="fp-close" data-close="all" aria-label="닫기">×</button>` +
-        `<div class="fp-topic-head"><b class="fp-topic-name">${esc(t.name)}</b><a href="${noteHref(t.slug)}">쟁점 노트 →</a></div>` +
-        `<p class="fp-topic-desc">${esc(t.desc)}</p>` +
-        `<div class="fp-list">${blocks}</div>`
-    } else {
-      const l = D.today || latestQuote
-      const lp = P[l.person]
-      const lt = T[l.topic]
-      fmPanel.innerHTML =
-        `<div class="fp-today">
-          <div class="fp-kicker"><span>오늘의 한 문장</span><time datetime="${l.date}">${dotDate(l.date)}</time></div>
-          <blockquote class="fp-quote">${l.lines.map((x) => `<span class="ql">${esc(x)}</span>`).join("")}</blockquote>
-          <p class="fp-ctx">${esc(l.context)}</p>
-          <div class="fp-meta"><span class="fp-who"><img src="${lp.face}" width="28" height="28" alt="" /><b>${esc(lp.name)}</b> ${esc(lp.role)}</span><span class="fp-topic">${esc(lt.col)}</span></div>
-          <div class="fp-links"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.outlet)} 기사 <span aria-hidden="true">↗</span></a><a href="${noteHref(l.slug)}">발언 노트 →</a></div>
-        </div>
-        <div class="fp-people">${D.persons.map((p) => `<button type="button" class="fp-person" data-person="${p.id}"><img src="${p.face}" width="32" height="32" alt="" /><span>${esc(p.name)}</span></button>`).join("")}</div>`
+              : ""
+          }
+        </article>`
+      })
+      .join("")
+    kwListEl.innerHTML = `
+      <div class="kwl-head">
+        <h2>${esc(t.col)}</h2>
+        <span class="kwl-meta">발언 ${t.count}개</span>
+        <a class="kwl-note" href="${noteHref(t.slug)}">쟁점 노트 →</a>
+      </div>
+      <div class="kwl-people">${blocks}</div>`
+    kwListEl.hidden = false
+    kwListEl.classList.add("is-open")
+  }
+
+  function renderSearchResults() {
+    if (!kwSearchEl || !isHome) return
+    const query = state.query.trim()
+    if (!query) {
+      kwSearchEl.hidden = true
+      kwSearchEl.innerHTML = ""
+      return
+    }
+    const words = queryWords(query)
+    const list = D.quotes.filter((q) => matchQuery(q, words)).sort(qNewestFirst)
+    const shown = list.slice(0, 12)
+    const timelineHref = "/타임라인?" + new URLSearchParams({ q: query }).toString()
+    kwSearchEl.innerHTML = `
+      <div class="kws-head">
+        <h2>“${esc(query)}”</h2>
+        <span class="kws-count">${list.length}건</span>
+        <a class="kws-more" href="${esc(timelineHref)}">타임라인에서 다 보기 →</a>
+      </div>
+      ${
+        list.length
+          ? `<div class="kws-list">${shown
+              .map((q) => {
+                const p = P[q.person]
+                const t = T[q.topic]
+                return `<a class="kws-item" href="${noteHref(q.slug)}">
+                  <span class="kws-face party-${p.partyClass}"><img src="${p.face}" width="64" height="64" alt="" /></span>
+                  <span class="kws-main">
+                    <span class="kws-meta"><b>${esc(p.name)}</b><i>${esc(t.col)}</i><time datetime="${q.date}">${dotDate(q.date)}</time></span>
+                    <span class="kws-quote">${esc(q.lines[0])}</span>
+                  </span>
+                </a>`
+              })
+              .join("")}</div>`
+          : `<p class="kws-empty">검색 결과가 없습니다.</p>`
+      }
+      ${list.length > shown.length ? `<p class="kws-moreline">외 ${list.length - shown.length}건 — <a href="${esc(timelineHref)}">타임라인에서 보기</a></p>` : ""}`
+    kwSearchEl.hidden = false
+  }
+
+  function renderKeywordHome() {
+    if (!isHome) return
+    renderKwStage()
+    renderKwList()
+    renderSearchResults()
+  }
+
+  function selectKwPerson(pid: string) {
+    if (!pid) return
+    if (!state.open) state.open = true
+    state.person = state.person === pid ? "" : pid
+    applyAll()
+    if (state.person) {
+      const targetId = state.person
+      window.setTimeout(() => {
+        document.getElementById(`kwp-${targetId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+      }, 40)
     }
   }
 
-  if (fmStage) {
-    on(fmStage, "click", (e: MouseEvent) => {
-      if (dragSuppressClick) return
-      const target = e.target as Element
-      const node = target.closest(".fm-node") as HTMLElement | null
-      if (node) {
-        const pid = node.dataset.person || ""
-        state.person = state.person === pid ? "" : pid
-        applyAll()
-        if (fmPanel) fmPanel.scrollTop = 0
-        return
-      }
-      const edgeEl = target.closest(".fm-elabel, .fm-edge") as Element | null
-      if (edgeEl) {
-        const tid = edgeEl.getAttribute("data-primary") || ""
-        if (tid) {
-          state.topic = state.topic === tid ? "" : tid
-          applyAll()
-        }
-      }
-    })
-  }
-
-  if (fmTopicsEl) {
-    on(fmTopicsEl, "click", (e: MouseEvent) => {
-      const btn = (e.target as Element).closest(".fm-chip") as HTMLElement | null
-      if (!btn) return
-      const tid = btn.dataset.topic || ""
-      state.topic = tid && state.topic === tid ? "" : tid
-      applyAll()
-    })
-  }
-
-  if (fmPanel) {
-    on(fmPanel, "click", (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      if (target.closest(".fp-close")) {
-        state.person = ""
-        state.topic = ""
-        applyAll()
-        return
-      }
-      const chip = target.closest(".mini-chip") as HTMLElement | null
-      if (chip) {
-        if (chip.classList.contains("mini-topic")) {
-          const tid = chip.dataset.topic || ""
-          state.topic = tid === state.topic ? "" : tid
-        }
-        if (chip.dataset.person) state.person = chip.dataset.person
-        applyAll()
-        return
-      }
-      const who = target.closest(".fp-person, .fp-pb-who") as HTMLElement | null
-      if (who) {
-        const pid = who.dataset.person || ""
-        state.person = state.person === pid ? "" : pid
-        applyAll()
-        if (fmPanel && !state.person && state.topic) renderFmPanel()
-      }
-    })
-  }
-
-  /* 얼굴 노드 드래그(마우스) — 선·라벨을 함께 옮긴다 */
-  let dragSuppressClick = false
-  nodeWraps.forEach((w) => {
-    w.addEventListener("pointerdown", (ev: PointerEvent) => {
-      if (ev.pointerType === "touch" || ev.button !== 0) return
-      if (window.matchMedia("(max-width: 900px)").matches) return
-      ev.preventDefault()
-      const startX = ev.clientX
-      const startY = ev.clientY
-      let moved = false
-      const stage = fmStage
-      if (!stage) return
-      const move = (e: PointerEvent) => {
-        if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 4) moved = true
-        if (!moved) return
-        const r = stage.getBoundingClientRect()
-        const x = Math.min(FM_W - 30, Math.max(30, ((e.clientX - r.left) / r.width) * FM_W))
-        const y = Math.min(FM_H - 30, Math.max(30, ((e.clientY - r.top) / r.height) * FM_H))
-        w.dataset.x = String(x)
-        w.dataset.y = String(y)
-        w.style.setProperty("--x", `${((x / FM_W) * 100).toFixed(3)}%`)
-        w.style.setProperty("--y", `${((y / FM_H) * 100).toFixed(3)}%`)
-        updateFmLines()
-        e.preventDefault()
-      }
-      const up = () => {
-        window.removeEventListener("pointermove", move)
-        window.removeEventListener("pointerup", up)
-        if (moved) {
-          dragSuppressClick = true
-          window.setTimeout(() => (dragSuppressClick = false), 60)
-        }
-      }
-      window.addEventListener("pointermove", move)
-      window.addEventListener("pointerup", up)
-    })
+  on(kwCore, "click", (e: MouseEvent) => {
+    e.stopPropagation()
+    state.open = !state.open
+    if (!state.open) state.person = ""
+    applyAll()
   })
 
+  on(kwStage, "click", (e: MouseEvent) => {
+    // 무대 안에서 끝난 클릭은 바깥 클릭 처리(document)로 넘기지 않는다.
+    // (렌더 중 innerHTML이 바뀌어 e.target이 DOM에서 떨어져도 안전하게)
+    e.stopPropagation()
+    const target = e.target as HTMLElement
+    if (target.closest(".kw-core")) return
+    const node = target.closest(".kw-node") as HTMLElement | null
+    if (node) {
+      selectKwPerson(node.dataset.person || "")
+      return
+    }
+    const bub = target.closest(".kw-bubble") as HTMLElement | null
+    if (bub) {
+      selectKwPerson(bub.dataset.bubble || "")
+      return
+    }
+    // 빈 곳을 누르면 접힌다
+    if (state.open) {
+      state.open = false
+      state.person = ""
+      applyAll()
+    }
+  })
+
+  on(kwTopicsEl, "click", (e: MouseEvent) => {
+    e.stopPropagation()
+    const btn = (e.target as Element).closest(".kw-chip") as HTMLElement | null
+    if (!btn) return
+    const tid = btn.dataset.topic || ""
+    if (!tid || tid === state.keyword) return
+    state.keyword = tid
+    state.person = ""
+    applyAll()
+    if (kwStage && state.open) {
+      kwStage.classList.remove("replay")
+      void kwStage.offsetWidth
+      kwStage.classList.add("replay")
+    }
+  })
+
+  on(kwListEl, "click", (e: MouseEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest("a")) return
+    const head = target.closest(".kwp-head") as HTMLElement | null
+    if (head) {
+      // 펼침 렌더로 누른 요소가 DOM에서 떨어지므로 바깥 클릭 처리로 넘기지 않는다.
+      e.stopPropagation()
+      selectKwPerson(head.dataset.person || "")
+    }
+  })
+
+  const onDocOutside = (e: MouseEvent) => {
+    if (!isHome || !state.open) return
+    const target = e.target as Element | null
+    if (!target) return
+    if (target.closest(".kw-core, .kw-node, .kw-bubble, .kw-list, .kw-topics, .kw-search, .home-top, .home-foot")) return
+    state.open = false
+    state.person = ""
+    applyAll()
+  }
+  document.addEventListener("click", onDocOutside)
+  window.addCleanup(() => document.removeEventListener("click", onDocOutside))
+
   function applyAll() {
+    renderKeywordHome()
     renderTimeline()
     updateUI()
     renderPanel()
-    renderMap()
-    renderFmPanel()
     syncURL()
   }
 
@@ -1026,26 +1043,37 @@ function initHome() {
   /* ───────────────────────── 검색 ───────────────────────── */
 
   let searchTimer: number | undefined
+  const runSearchRender = () => {
+    renderTimeline()
+    renderSearchResults()
+    updateUI()
+    syncURL()
+  }
   on(searchInput, "input", () => {
     window.clearTimeout(searchTimer)
     searchTimer = window.setTimeout(() => {
       state.query = searchInput ? searchInput.value : ""
-      renderTimeline()
-      updateUI()
-      syncURL()
+      runSearchRender()
     }, 110)
   })
   on(searchInput, "keydown", (e: KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault()
-      document.getElementById("timeline")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      window.clearTimeout(searchTimer)
+      state.query = searchInput ? searchInput.value : ""
+      runSearchRender()
+      if (isHome) {
+        if (state.query.trim()) {
+          document.getElementById("kw-search")?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }
+      } else {
+        document.getElementById("timeline")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }
     } else if (e.key === "Escape") {
       if (searchInput) {
         searchInput.value = ""
         state.query = ""
-        renderTimeline()
-        updateUI()
-        syncURL()
+        runSearchRender()
         searchInput.blur()
       }
     }
@@ -1056,9 +1084,7 @@ function initHome() {
       searchInput.focus()
     }
     state.query = ""
-    renderTimeline()
-    updateUI()
-    syncURL()
+    runSearchRender()
   })
 
   const isTyping = (target: EventTarget | null) => {
@@ -1073,55 +1099,17 @@ function initHome() {
       searchInput?.focus()
       searchInput?.select()
     }
-    if (e.key === "Escape") closeGraphFull()
+    if (e.key === "Escape") {
+      if (isHome && state.open && !isTyping(e.target)) {
+        state.open = false
+        state.person = ""
+        applyAll()
+      }
+      closeGraphFull()
+    }
   }
   document.addEventListener("keydown", onDocKey)
   window.addCleanup(() => document.removeEventListener("keydown", onDocKey))
-
-  /* ───────────────────────── 히어로 · 랜덤 발언 ───────────────────────── */
-
-  let curHeroId = latestQuote.id
-  const feature = document.getElementById("hero-feature")
-
-  function setFeature(q: Q, label: string) {
-    const p = P[q.person]
-    const t = T[q.topic]
-    const labelEl = document.getElementById("hf-label")
-    if (labelEl) labelEl.textContent = label
-    const dateEl = document.getElementById("hf-date")
-    if (dateEl) dateEl.textContent = dotDate(q.date)
-    const quoteEl = document.getElementById("hf-quote")
-    if (quoteEl) quoteEl.innerHTML = q.lines.map((l) => `<span class="ql">${esc(l)}</span>`).join("")
-    const metaEl = document.getElementById("hf-meta")
-    if (metaEl)
-      metaEl.innerHTML = `<button type="button" class="mini-chip mini-person" data-person="${p.id}">${esc(p.name)}</button><span class="hf-role">${esc(p.role)}</span><button type="button" class="mini-chip mini-topic" data-topic="${t.id}">${esc(t.col)}</button>`
-    const linksEl = document.getElementById("hf-links")
-    if (linksEl)
-      linksEl.innerHTML = `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.outlet)} 기사 <span aria-hidden="true">↗</span></a><a href="${noteHref(q.slug)}">발언 노트 →</a>`
-    if (feature) {
-      feature.classList.remove("flip")
-      void feature.offsetWidth
-      feature.classList.add("flip")
-    }
-  }
-
-  const randomBtn = document.getElementById("random-quote-btn")
-  on(randomBtn, "click", () => {
-    const pool = D.quotes.filter((q) => q.id !== curHeroId)
-    if (!pool.length) return
-    const q = pool[Math.floor(Math.random() * pool.length)]
-    curHeroId = q.id
-    setFeature(q, "랜덤 발언")
-  })
-
-  on(feature, "click", (e) => {
-    const chip = (e.target as HTMLElement).closest(".mini-chip") as HTMLElement | null
-    if (!chip) return
-    if (chip.dataset.person) state.person = chip.dataset.person
-    if (chip.dataset.topic) state.topic = chip.dataset.topic
-    applyAll()
-    document.getElementById("timeline")?.scrollIntoView({ behavior: "smooth", block: "start" })
-  })
 
   /* ───────────────────────── 전과 후 ───────────────────────── */
 
@@ -1512,6 +1500,16 @@ function initHome() {
     if (gFullBtn) gFullBtn.textContent = on ? "닫기" : "크게 보기"
   })
 
+  const goTimeline = () => {
+    const tl = document.getElementById("timeline")
+    if (tl) {
+      tl.scrollIntoView({ behavior: "smooth", block: "start" })
+      return
+    }
+    const qs = currentQueryString()
+    window.location.href = "/타임라인" + (qs ? "?" + qs : "")
+  }
+
   on(graphPanel, "click", (e) => {
     const target = e.target as HTMLElement
     const goto = target.closest(".gp-goto") as HTMLElement | null
@@ -1525,7 +1523,7 @@ function initHome() {
         state.person = ""
       }
       applyAll()
-      document.getElementById("timeline")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      goTimeline()
       return
     }
     const chip = target.closest(".mini-chip") as HTMLElement | null
@@ -1533,7 +1531,7 @@ function initHome() {
       if (chip.dataset.person) state.person = chip.dataset.person
       if (chip.dataset.topic) state.topic = chip.dataset.topic
       applyAll()
-      document.getElementById("timeline")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      goTimeline()
     }
   })
 

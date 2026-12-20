@@ -11,10 +11,10 @@ const TopNav: QuartzComponent = ({ displayClass }: QuartzComponentProps) => {
         K-POLITICIAN <span>RECORD</span>
       </a>
       <div class="stn-links">
-        <a href="/#matrix">매트릭스</a>
-        <a href="/#timeline">타임라인</a>
-        <a href="/#compare">전과 후</a>
-        <a href="/#graph">지도</a>
+        <a href="/매트릭스">매트릭스</a>
+        <a href="/타임라인">타임라인</a>
+        <a href="/전과-후">전과 후</a>
+        <a href="/지도">지도</a>
       </div>
       <a class="stn-home" href="/">
         홈 <span aria-hidden="true">↖</span>

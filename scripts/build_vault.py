@@ -674,6 +674,31 @@ def build(data_path: str, out_dir: str, make_og_enabled: bool = True) -> None:
     with open(os.path.join(out_dir, "index.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(home))
 
+    # ---- 5차 별도 탐색 페이지 (매트릭스·타임라인·전과 후·말의 지도) ----
+    # 본문은 Content.tsx가 Explore 컴포넌트로 그린다. 여기서는 Quartz 라우트가 생기도록
+    # frontmatter만 있는 노트 파일을 만든다.
+    explore_pages = [
+        ("매트릭스", "인물 × 쟁점 매트릭스", "인물 6명과 쟁점 6개의 발언 36칸을 한눈에 보는 매트릭스."),
+        ("타임라인", "발언 타임라인", "발언 108개를 월별 히트 스트립·기간·인물·쟁점·검색으로 거르는 타임라인."),
+        ("전과 후", "같은 사람, 같은 쟁점 — 전과 후", "같은 쟁점에 대해 같은 인물이 시기별로 남긴 발언을 나란히 둔 비교 14쌍."),
+        ("지도", "말의 지도", "인물·쟁점·발언을 선으로 이은 연결 지도."),
+    ]
+    for fname, title, desc in explore_pages:
+        with open(os.path.join(out_dir, f"{fname}.md"), "w", encoding="utf-8") as f:
+            f.write(
+                "\n".join(
+                    [
+                        "---",
+                        f"title: {yaml_str(title)}",
+                        f"description: {yaml_str(desc)}",
+                        "cssclasses:",
+                        "  - \"explore-note\"",
+                        "---",
+                        "",
+                    ]
+                )
+            )
+
     # ---- .obsidian (그래프 색 그룹 등) ----
     obs = os.path.join(out_dir, ".obsidian")
     os.makedirs(obs, exist_ok=True)
